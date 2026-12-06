@@ -346,6 +346,8 @@ export type WorkflowPill = {
   done: number
   total: number
   running: number
+  /** Its agents that failed: while there is any, the pill wears the error colour (owner, 2026-12-05). */
+  failed: number
 }
 
 /**
@@ -356,7 +358,8 @@ export function workflowPillOf(workflows: readonly ConversationWorkflow[]): Work
   const workflow = [...workflows].reverse().find((candidate) => candidate.status === 'running')
   if (!workflow) return null
   const { counts } = workflowBoard(workflow)
-  return { workflow, done: counts.done, total: counts.total, running: counts.running }
+  const failed = workflow.agents.filter((agent) => agent.state === 'failed').length
+  return { workflow, done: counts.done, total: counts.total, running: counts.running, failed }
 }
 
 /** A workflow agent still at work, for the Agents pill: tagged with the workflow it belongs to. */

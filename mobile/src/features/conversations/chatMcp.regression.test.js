@@ -51,16 +51,19 @@ test("the desktop's answer is read fail-soft, each tool's words cut to one line"
   assert.deepEqual(readPhoneMcpServers({ servers: "x" }), []);
 });
 
-test("the pill counts only the connected servers, and shows once a read names any", () => {
+test("the button counts only the connected servers, shows once a read names any, and warns for one that needs the person", () => {
   assert.equal(phoneMcpPill({ state: "idle" }, true), null);
   assert.equal(phoneMcpPill({ state: "ready", servers: [] }, true), null);
   const servers = readPhoneMcpServers(answer);
-  assert.deepEqual(phoneMcpPill({ state: "ready", servers }, true), { connected: 1, total: 4, known: true });
-  // An agent that never says how its servers connected, and servers no chat has reported yet, are not counted.
+  // One failed and one waits on a sign-in: neither is counted, but both need the person.
+  assert.deepEqual(phoneMcpPill({ state: "ready", servers }, true), { connected: 1, total: 4, known: true, needing: 2 });
+  // An agent that never says how its servers connected, and servers no chat has reported yet, are not counted,
+  // and what was never reported cannot be said to need attention.
   assert.equal(phoneMcpPill({ state: "ready", servers }, false).known, false);
+  assert.equal(phoneMcpPill({ state: "ready", servers }, false).needing, 0);
   assert.equal(phoneMcpPill({ state: "ready", servers: [{ id: "linear" }] }, true).known, false);
-  assert.equal(phonePillRow({ order: [] }, { knowledge: null, skills: false, mcp: true }).draws, true);
-  assert.equal(phonePillRow({ order: [] }, { knowledge: null, skills: false }).draws, false);
+  // MCP is a button beside the "+", not a pill: it does not draw the row.
+  assert.equal(phonePillRow({ order: [] }, { knowledge: null }).draws, false);
 });
 
 test("a read that fails keeps what the last one said", () => {

@@ -64,16 +64,28 @@ export type McpRead =
   | { state: "failed"; message: string };
 
 /**
- * The MCP pill: shown once a read names any server, counting the connected
- * ones only (owner ruling 2026-12-03). `known` is false until a server's state
- * is known, and always for an agent that never says (an ACP agent): the pill
- * then names the servers without counting. Null before a read, or with none.
+ * The MCP button beside the composer's "+": shown once a read names any
+ * server, counting the connected ones only (owner ruling 2026-12-03). `known`
+ * is false until a server's state is known, and always for an agent that
+ * never says (an ACP agent): the button then names the servers without
+ * counting. `needing` is how many failed or wait on a sign-in, which the
+ * button wears the warning tone for (owner, 2026-12-05); never any while the
+ * state is not known. Null before a read, or with none.
  */
-export function phoneMcpPill(read: McpRead, reported: boolean): { connected: number; total: number; known: boolean } | null {
+export function phoneMcpPill(
+  read: McpRead,
+  reported: boolean,
+): { connected: number; total: number; known: boolean; needing: number } | null {
   if (read.state !== "ready") return null;
   const pill = mcpPillOf(read.servers);
   if (!pill) return null;
-  return { connected: pill.connected.length, total: pill.servers.length, known: reported && pill.stateKnown };
+  const known = reported && pill.stateKnown;
+  return {
+    connected: pill.connected.length,
+    total: pill.servers.length,
+    known,
+    needing: known ? pill.needsAction.length : 0,
+  };
 }
 
 /** A read that failed keeps what the last one said: the pill does not go with a dropped connection. */

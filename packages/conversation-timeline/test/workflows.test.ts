@@ -192,7 +192,10 @@ test('the pill names the newest running workflow and how far along it is', () =>
     workflow({ agents: [agent(0, 'done'), agent(1, 'running'), agent(2, 'queued'), agent(3, 'cancelled')] }),
   ])
   assert.ok(pill)
-  assert.deepEqual([pill.done, pill.total, pill.running], [1, 4, 1])
+  assert.deepEqual([pill.done, pill.total, pill.running, pill.failed], [1, 4, 1, 0])
+  // An agent that failed while the workflow runs on is counted, for the pill's error tone.
+  const failing = workflowPillOf([workflow({ agents: [agent(0, 'failed'), agent(1, 'running')] })])
+  assert.equal(failing?.failed, 1)
 })
 
 test('the Agents pill gets every running workflow agent, tagged with its workflow', () => {

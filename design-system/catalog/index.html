@@ -2487,11 +2487,9 @@ code {
   gap: var(--sem-space-xs);
   height: var(--sem-size-chat-pill);
   padding: 0 var(--sem-space-md) 0 var(--sem-space-xs);
-  /* ds-lint-allow: the wash and hairline are the pill's own hue token at a fixed strength; a token per hue per strength would be 32 */
-  border: 1px solid color-mix(in srgb, var(--ds-chat-pill-hue) 34%, transparent);
+  border: 1px solid var(--sem-color-border-default);
   border-radius: var(--sem-radius-pill);
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 11%, transparent);
+  background: var(--sem-color-bg-hover);
   color: var(--sem-color-text-primary);
   font-family: var(--sem-font-family-ui);
   font-size: var(--sem-font-size-meta);
@@ -2501,8 +2499,7 @@ code {
 }
 
 .ds-chat-pill:hover {
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 19%, transparent);
+  background: var(--sem-color-bg-active);
 }
 
 .ds-chat-pill:focus-visible {
@@ -2511,10 +2508,44 @@ code {
 }
 
 .ds-chat-pill[aria-expanded='true'] {
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  border-color: color-mix(in srgb, var(--ds-chat-pill-hue) 62%, transparent);
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 26%, transparent);
+  border-color: var(--sem-color-border-strong);
+  background: var(--sem-color-bg-active);
+}
+
+/* A pill whose state needs the person: its tone's wash and hairline, and the
+ * count in the tone. Warn waits on the person; error went wrong. */
+.ds-chat-pill--warn {
+  --ds-chat-pill-tone: var(--sem-color-status-warn);
+}
+.ds-chat-pill--error {
+  --ds-chat-pill-tone: var(--sem-color-status-danger);
+}
+
+.ds-chat-pill--warn,
+.ds-chat-pill--error {
+  /* ds-lint-allow: the wash and hairline are the state's own tone token at a fixed strength */
+  border-color: color-mix(in srgb, var(--ds-chat-pill-tone) 34%, transparent);
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 11%, transparent);
+}
+
+.ds-chat-pill--warn:hover,
+.ds-chat-pill--error:hover {
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 19%, transparent);
+}
+
+.ds-chat-pill--warn[aria-expanded='true'],
+.ds-chat-pill--error[aria-expanded='true'] {
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  border-color: color-mix(in srgb, var(--ds-chat-pill-tone) 62%, transparent);
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 26%, transparent);
+}
+
+.ds-chat-pill--warn .ds-chat-pill__count,
+.ds-chat-pill--error .ds-chat-pill__count {
+  color: var(--ds-chat-pill-tone);
 }
 
 .ds-chat-pill__glyph {
@@ -2525,7 +2556,7 @@ code {
 }
 
 .ds-chat-pill__count {
-  color: var(--ds-chat-pill-hue);
+  color: var(--sem-color-text-muted);
   font-weight: var(--sem-font-weight-emphasis);
   font-variant-numeric: tabular-nums;
 }
@@ -2552,6 +2583,9 @@ code {
 }
 .ds-chat-pill--scheduled {
   --ds-chat-pill-hue: var(--sem-color-pill-scheduled);
+}
+.ds-chat-pill--workflow {
+  --ds-chat-pill-hue: var(--sem-color-pill-workflow);
 }
 .ds-chat-pill--mcp {
   --ds-chat-pill-hue: var(--sem-color-pill-mcp);
@@ -2614,6 +2648,43 @@ code {
 }
 
 /* The one minimise control: round, the pill's height, a hairline, muted ink. */
+/* The tool buttons beside the composer's "+": MCP and Skills, what the chat
+ * can use. Quiet grey with no ground until the pointer is on it, as the "+";
+ * the warning tone while something there needs the person. */
+.ds-chat-tool-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sem-space-xs);
+  height: var(--sem-size-control-sm);
+  padding: 0 var(--sem-space-sm);
+  border: 0;
+  border-radius: var(--sem-radius-control);
+  background: transparent;
+  color: var(--sem-color-text-muted);
+  font-family: var(--sem-font-family-ui);
+  font-size: var(--sem-font-size-meta);
+  line-height: var(--sem-font-line-tight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-chat-tool-button:hover {
+  background: var(--sem-color-bg-hover);
+  color: var(--sem-color-text-primary);
+}
+
+.ds-chat-tool-button:focus-visible {
+  outline: var(--sem-focus-ring);
+  outline-offset: var(--sem-focus-ring-offset);
+}
+
+.ds-chat-tool-button--warn,
+.ds-chat-tool-button--warn:hover {
+  background: var(--sem-color-status-warn-soft);
+  color: var(--sem-color-status-warn);
+}
+
 .ds-minimise-button {
   display: inline-grid;
   flex: none;
@@ -19318,7 +19389,7 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 <div class="catalog-component-grid">
 <div class="catalog-stage ds-embed-component-chat-pill">
 <div class="demo-stage" data-mode="light">
-  <p class="demo-label">Light: a busy chat. Each pill opens one card above the row; the round button at the end hides the row.</p>
+  <p class="demo-label">Light: a busy chat, calm. Each pill opens one card above the row; the round button at the end hides the row.</p>
   <div class="ds-chat-pill-card ds-chat-pill-card--fit demo-card" role="dialog" aria-label="Tasks">
     <div class="ds-chat-pill-card__head">Tasks <span class="ds-chat-pill-card__sub">3 of 7 done</span>
       <span style="flex: 1"></span>
@@ -19336,6 +19407,17 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
     <button class="ds-chat-pill ds-chat-pill--running"><span>:5173</span><span class="ds-chat-pill__count">+2</span></button>
     <button class="ds-chat-pill ds-chat-pill--scheduled"><span class="ds-chat-pill__label">Scheduled</span><span class="ds-chat-pill__count">2</span></button>
     <button class="ds-minimise-button" aria-label="Hide agent activity"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" /></svg></button>
+  </div>
+  <p class="demo-label demo-label--second">Needs the person: a sub-agent waiting on an answer, and a workflow agent that failed.</p>
+  <div class="ds-chat-pill-row">
+    <button class="ds-chat-pill ds-chat-pill--agents ds-chat-pill--warn" aria-label="2 sub-agents working, 1 waiting on you"><span>2</span><span class="ds-chat-pill__label">agents</span></button>
+    <button class="ds-chat-pill ds-chat-pill--workflow ds-chat-pill--error" aria-label="Workflow build-items, 4 of 21 done, 1 agent failed"><span class="ds-chat-pill__label">Workflow</span><span class="ds-chat-pill__count">4/21</span></button>
+  </div>
+  <p class="demo-label demo-label--second">Beside the composer's "+": what the chat can use, in quiet grey, and MCP in the warning tone while a server needs a sign-in.</p>
+  <div class="ds-chat-pill-row">
+    <button class="ds-chat-tool-button" aria-label="MCP, 3 servers connected"><span>MCP</span><span>3</span></button>
+    <button class="ds-chat-tool-button" aria-label="Skills, 21 this chat can use"><span>Skills</span><span>21</span></button>
+    <button class="ds-chat-tool-button ds-chat-tool-button--warn" aria-label="MCP, 2 servers connected, 1 needs attention"><span>MCP</span><span>2</span></button>
   </div>
   <p class="demo-label demo-label--second">Tight: a narrow window drops the words before the row would wrap.</p>
   <div class="ds-chat-pill-row ds-chat-pill-row--tight demo-narrow">
@@ -19357,23 +19439,24 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 </div>
 </div>
 <div class="catalog-doc">
-<p>A row of pills above a chat's composer that says what the chat has going on: its live sub-agents, the agent's task list, its pull request, what it left running, and the messages scheduled into it. Later pills say what it can use (MCP servers, skills, a knowledge base). Each pill is drawn only while it has something to say, and opens one card above the row. The right-hand panel keeps the full detail; a pill is the glance.</p>
+<p>A row of pills above a chat's composer that says what the chat has going on: its live sub-agents, the agent's task list, its pull request, what it left running, and the messages scheduled into it. A last pill says where its knowledge base is. Each pill is drawn only while it has something to say, and opens one card above the row. The right-hand panel keeps the full detail; a pill is the glance.</p>
+<p>What the chat can use, its MCP servers and its skills, is not a pill. Each is a quiet <strong>tool button</strong> beside the composer's &quot;+&quot; (owner, 2026-12-05), which opens its card above the row.</p>
 <p>The same entry owns the <strong>minimise button</strong>: one round button with a chevron, the only minimise control in the chat (owner, 2026-12-03, round 11). Pointing down it hides the pills, minimises the composer tray and closes a pill's card; the minimised tray's line ends in the same button pointing up.</p>
 <h4>Anatomy</h4>
-<p>| Part            | Class                                                                                                                            | Required                                                                              | | --------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | | Row             | <code>.ds-chat-pill-row</code>                                                                                                              | yes: one line of pills, then the minimise button                                      | | Pill            | <code>.ds-chat-pill</code> + a hue modifier (<code>--agents</code>, <code>--tasks</code>, <code>--pr</code>, <code>--running</code>, <code>--scheduled</code>, <code>--mcp</code>, <code>--skills</code>, <code>--knowledge</code>) | yes: a button                                                                         | | Glyph           | <code>.ds-chat-pill__glyph</code>                                                                                                           | no: the pill's own glyph, in its hue; the Agents pill wears the harness logos instead | | Label           | <code>.ds-chat-pill__label</code>                                                                                                           | no: the words, dropped when the row is tight                                          | | Count           | <code>.ds-chat-pill__count</code>                                                                                                           | no: a number or a fraction, in the hue                                                | | Card            | <code>.ds-chat-pill-card</code>, <code>__head</code>, <code>__sub</code>, <code>__body</code>                                                                                | when a pill is open                                                                   | | Search          | <code>.ds-chat-pill-card__search</code>                                                                                                     | no: a card you search through puts its field in the head, in the title's place        | | Minimise button | <code>.ds-minimise-button</code>                                                                                                            | yes, at the end of the row and in the card's head                                     |</p>
+<p>| Part            | Class                                                                                                                            | Required                                                                              | | --------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | | Row             | <code>.ds-chat-pill-row</code>                                                                                                              | yes: one line of pills, then the minimise button                                      | | Pill            | <code>.ds-chat-pill</code> + a hue modifier (<code>--agents</code>, <code>--tasks</code>, <code>--pr</code>, <code>--running</code>, <code>--scheduled</code>, <code>--mcp</code>, <code>--skills</code>, <code>--knowledge</code>) | yes: a button                                                                         | | Glyph           | <code>.ds-chat-pill__glyph</code>                                                                                                           | no: the pill's own glyph, in its hue; the Agents pill wears the harness logos instead | | Label           | <code>.ds-chat-pill__label</code>                                                                                                           | no: the words, dropped when the row is tight                                          | | Count           | <code>.ds-chat-pill__count</code>                                                                                                           | no: a number or a fraction, in muted ink, or in the tone while the pill needs the person | | Card            | <code>.ds-chat-pill-card</code>, <code>__head</code>, <code>__sub</code>, <code>__body</code>                                                                                | when a pill is open                                                                   | | Search          | <code>.ds-chat-pill-card__search</code>                                                                                                     | no: a card you search through puts its field in the head, in the title's place        | | Minimise button | <code>.ds-minimise-button</code>                                                                                                            | yes, at the end of the row and in the card's head                                     | | Tool button     | <code>.ds-chat-tool-button</code>, <code>--warn</code>                                                                                                 | beside the composer's &quot;+&quot;: MCP and Skills, what the chat can use                      |</p>
 <h4>Variants</h4>
-<ul><li><strong>Hue.</strong> Every pill has a hue of its own (<code>sem.color.pill.*</code>): agents green, tasks blue, pull request copper, running teal, scheduled lime, MCP indigo, skills pink, knowledge purple, workflow sand. Copper, lime and sand rather than amber, because amber means a warning. The glyph and count take the hue; the wash and hairline are the hue mixed toward transparent; the words stay in text ink.</li><li><strong><code>.ds-chat-pill-row--tight</code>.</strong> A row that would overflow drops every pill's label, keeping the glyph or logos and the count. It never wraps to a second line.</li></ul>
+<ul><li><strong>Hue.</strong> Every pill has a hue of its own (<code>sem.color.pill.*</code>): agents green, tasks blue, pull request copper, running teal, scheduled lime, MCP indigo, skills pink, knowledge purple, workflow sand. Copper, lime and sand rather than amber, because amber means a warning. Only the glyph takes the hue. A pill is otherwise calm (owner, 2026-12-05): a neutral fill and hairline, the words in text ink and the count in muted ink, so a row of live work reads as one quiet line rather than a row of colours.</li><li><strong>Needs the person (<code>--warn</code>, <code>--error</code>).</strong> Strong colour is kept for a state that needs the person. A sub-agent waiting on an answer wears the warning tone. A workflow agent that failed, or a scheduled message that did not send, wears the error tone. The pill takes the tone's wash and hairline and its count takes the tone, and its accessible name and tooltip say why (&quot;2 sub-agents working, 1 waiting on you&quot;). While the row is hidden, the small pill that brings it back wears the same tone and says the same. The pull request has no such state yet, because the list it reads says only whether it is open, merged or closed, not whether it conflicts or its checks failed. Nothing is shown on hover alone: live activity stays in sight.</li><li><strong><code>.ds-chat-pill-row--tight</code>.</strong> A row that would overflow drops every pill's label, keeping the glyph or logos and the count. It never wraps to a second line.</li></ul>
 <h4>The Workflow pill and its board</h4>
 <p>The Workflow pill stands after Agents while a workflow the chat's agent ran is still running: its glyph, &quot;Workflow&quot; and how many of its agents are done of those known (<code>4/21</code>), or nothing to count where the runtime gave no agent list. It opens no card. It opens the workflow's board in place of the chat, as a stop on the window's history, so Back, Esc and the link above the board's title return to the chat (owner, 2026-12-03).</p>
 <ul><li>The board's header is the workflow's glyph on a sand tile, its name in monospace, its description, then one line: its phases (the one in hand on a sand edge and wash), its counts, its time and its tokens; Stop workflow at the end. Under it, the progress bar: a segment per agent, done ones in sand, running ones at half strength breathing once per <code>sem.motion.duration.progress-pulse</code>, and still under reduced motion.</li><li>Three columns: Queued (agents waiting for a slot, then dashed cards for the phases not reached), Running and Done. A card is its title, one line from its agent (its latest step, what it said, or why it failed; a queued card is its title alone), and the agents that worked on it as logos with the time. No labels and no filler (owner, 2026-12-03).</li><li>A card opens a pop-out beside it, on the side with room: its title, its line in full, and one row per agent, each opening that agent as a chat. A workflow's own agent shows a box that says it cannot take messages.</li></ul>
 <h4>States</h4>
-<p>| State                         | Treatment                                                    | | ----------------------------- | ------------------------------------------------------------ | | Rest                          | The hue's 11% wash and 34% hairline                          | | Hover                         | A 19% wash. Nothing moves or grows (owner ruling 2026-11-30) | | Open (<code>aria-expanded=&quot;true&quot;</code>) | A 26% wash and a 62% hairline, while its card is up          | | Focus                         | The shared focus ring                                        |</p>
+<p>| State                         | Treatment                                                    | | ----------------------------- | ------------------------------------------------------------ | | Rest                          | <code>bg.hover</code> fill and <code>border.default</code> hairline; a state that needs the person takes its tone's 11% wash and 34% hairline | | Hover                         | <code>bg.active</code>, or the tone's 19% wash. Nothing moves or grows (owner ruling 2026-11-30)                                 | | Open (<code>aria-expanded=&quot;true&quot;</code>) | <code>bg.active</code> and <code>border.strong</code>, or the tone's 26% wash and 62% hairline, while its card is up                         | | Focus                         | The shared focus ring                                                                                                  |</p>
 <h4>Usage</h4>
-<ul><li>A pill appears only while it has something to say, and goes when it has nothing. No pill is a placeholder.</li><li>One card at a time. Clicking the open pill, the card's minimise button or Esc closes it.</li><li>The same card carries the Actions card the composer's &quot;+&quot; opens (&quot;All actions for this chat…&quot;), in the same place: actions have no pill (owner, 2026-12-03), and opening either card closes the other. Its rows are the chat's actions, each a glyph, a name and what it does; a choice of message (Fork from…, Rewind to…) goes back to the &quot;+&quot; menu's page for it, since a card never holds a sliding menu.</li><li>The Skills pill stands at the row's far end, apart from the status pills: it says what the chat can use rather than what it has going on, so it is there whenever the chat has skills, with their count once it is known. Its card is searched rather than read, so its head is a search field, with Add skills beside it; then the skills used lately on this machine as chips, then every skill by where it comes from, each with its mark. The &quot;+&quot; menu's &quot;Skills, plugins &amp; MCPs&quot; row opens the same card in an open chat (owner, 2026-12-03), and opening it closes any other card.</li><li>The MCP pill stands between Knowledge and Skills while the chat's agent has any MCP server. It says &quot;MCP&quot; and the count of connected servers, with up to three of their logos; a server waiting on a sign-in is neither counted nor named on it (owner, 2026-12-03). Its card's head is a search over servers and tools, with Add a server beside it. Its body is two columns that scroll on their own (<code>ChatPillCard</code>'s <code>columns</code>): the servers on the left, each with its state in words, and the selected one on the right. A connected server shows the skills its plugin brings and its tools, each tool's name in monospace with a read-only micro chip or a destructive badge; one that is not connected says why in words, with Sign in or Retry where the chat's CLI can do it. A tool's name and description are the server's own words, shown as one line of plain text. How many tools a server brought is said once, on its row on the left; the right-hand column's line under the name says only which plugin it came from. The Skills card's &quot;MCP servers&quot; link opens the same card, so it is reachable from &quot;+&quot; while the pills are hidden.</li><li>The pills and the composer share the conversation's left edge.</li><li>A card that holds a few short rows is as wide as its content needs, between 280 and 440 pixels and never wider than the conversation, and stands over its own pill (owner, 2026-12-04): Actions, Tasks, Running, the pull request, Scheduled, Knowledge and Agents (<code>ChatPillCard</code>'s <code>fit</code>, <code>.ds-chat-pill-card--fit</code>). A pill in the row's left half lines the card's left edge up with its own; one in the right half (Knowledge) lines up the right edges. The card moves in as far as it must to stay inside the conversation. The Actions card has no pill and stands over the &quot;+&quot; at the left edge. The MCP and Skills cards are searched and hold long lists or two columns, so they keep the conversation's width.</li><li>The card floats over the transcript and takes <code>shadow.popover</code>; the row is in the page flow and takes no shadow.</li><li>No status dots. A state is said in words, a lifecycle glyph or the working mark.</li><li>The Knowledge pill stands at the row's far end, with the pills for what the chat can use. It shows while the chat's project has a knowledge base, with the knowledge glyph and the word, and no count. Its card names where the knowledge base is (a folder, a repository or an MCP server) and nothing else (owner, 2026-12-03); changing it is &quot;+&quot; ▸ Knowledge base.</li><li>The minimise button is the only minimise or close-downwards control in the chat. A dash, an ×, or a text button doing the same job is a second idiom.</li></ul>
+<ul><li>A pill appears only while it has something to say, and goes when it has nothing. No pill is a placeholder.</li><li>One card at a time. Clicking the open pill, the card's minimise button or Esc closes it.</li><li>The same card carries the Actions card the composer's &quot;+&quot; opens (&quot;All actions for this chat…&quot;), in the same place: actions have no pill (owner, 2026-12-03), and opening either card closes the other. Its rows are the chat's actions, each a glyph, a name and what it does; a choice of message (Fork from…, Rewind to…) goes back to the &quot;+&quot; menu's page for it, since a card never holds a sliding menu.</li><li>The Skills button stands beside the composer's &quot;+&quot;, not in the row: it says what the chat can use rather than what it has going on, so it is there whenever the chat has skills, with their count once it is known. It is quiet grey, its glyph, word and count all in muted ink, with no ground until the pointer is on it, as the &quot;+&quot; beside it (owner, 2026-12-05). Its card is searched rather than read, so its head is a search field, with Add skills beside it; then the skills used lately on this machine as chips, then every skill by where it comes from, each with its mark. The &quot;+&quot; menu's &quot;Skills, plugins &amp; MCPs&quot; row opens the same card in an open chat (owner, 2026-12-03), and opening it closes any other card.</li><li>The MCP button stands beside the &quot;+&quot;, before Skills, while the chat's agent has any MCP server. It says &quot;MCP&quot; and the count of connected servers, in the same quiet grey; a server waiting on a sign-in is neither counted nor named on it (owner, 2026-12-03). While a server failed or waits on a sign-in, the button wears the warning tone, glyph, word and fill, and its accessible name says how many need attention, because that needs the person to act (owner, 2026-12-05). Its card's head is a search over servers and tools, with Add a server beside it. Its body is two columns that scroll on their own (<code>ChatPillCard</code>'s <code>columns</code>): the servers on the left, each with its state in words, and the selected one on the right. A connected server shows the skills its plugin brings and its tools, each tool's name in monospace with a read-only micro chip or a destructive badge; one that is not connected says why in words, with Sign in or Retry where the chat's CLI can do it. A tool's name and description are the server's own words, shown as one line of plain text. How many tools a server brought is said once, on its row on the left; the right-hand column's line under the name says only which plugin it came from. The Skills card's &quot;MCP servers&quot; link opens the same card.</li><li>The pills and the composer share the conversation's left edge.</li><li>A card that holds a few short rows is as wide as its content needs, between 280 and 440 pixels and never wider than the conversation, and stands over its own pill (owner, 2026-12-04): Actions, Tasks, Running, the pull request, Scheduled, Knowledge and Agents (<code>ChatPillCard</code>'s <code>fit</code>, <code>.ds-chat-pill-card--fit</code>). A pill in the row's left half lines the card's left edge up with its own; one in the right half (Knowledge) lines up the right edges. The card moves in as far as it must to stay inside the conversation. The Actions card has no pill and stands over the &quot;+&quot; at the left edge. The MCP and Skills cards are searched and hold long lists or two columns, so they keep the conversation's width.</li><li>The card floats over the transcript and takes <code>shadow.popover</code>. The row floats too, on the top edge of the composer area, and takes no shadow. The transcript scrolls on beneath it, so its text shows between the pills and down to the composer, and only the pills cover it (owner, 2026-12-05). The space between the pills belongs to the transcript, to scroll and to select text in. The transcript's foot grows by the row's height, so its last line still comes to rest clear of the pills.</li><li>Over the transcript a pill and the minimise button are opaque. A calm pill's fill is opaque already. The wash of a pill that needs the person is mixed toward the chat's own ground (<code>--pill-ground</code>) rather than toward transparent, so it looks as it does on the bare ground and the text under it does not show through its words.</li><li>No status dots. A state is said in words, a lifecycle glyph or the working mark.</li><li>The Knowledge pill stands at the row's far end. It shows while the chat's project has a knowledge base, with the knowledge glyph and the word, and no count. Its card names where the knowledge base is (a folder, a repository or an MCP server) and nothing else (owner, 2026-12-03); changing it is &quot;+&quot; ▸ Knowledge base.</li><li>The minimise button is the only minimise or close-downwards control in the chat. A dash, an ×, or a text button doing the same job is a second idiom.</li></ul>
 <h4>Accessibility</h4>
 <ul><li>Each pill is a <code>&lt;button&gt;</code> with <code>aria-expanded</code> and <code>aria-controls</code> naming its card, and an accessible name in words (&quot;3 sub-agents working&quot;, &quot;Tasks, 3 of 7 done&quot;), since a tight pill shows only a glyph and a number.</li><li>The card is a <code>role=&quot;dialog&quot;</code> named after its pill. Esc closes it and returns focus to the pill.</li><li>The minimise button has a label that says what it does (&quot;Hide agent activity&quot;, &quot;Minimise the tray&quot;, &quot;Close&quot;).</li><li>The hue is never the only carrier: each pill's words or glyph say what it is, and the count is real text.</li></ul>
 <h4>Shipped implementation</h4>
-<p><code>src/renderer/src/components/ui/ChatPill.tsx</code>, exporting <code>ChatPill</code>, <code>ChatPillRow</code>, <code>ChatPillCard</code> and <code>MinimiseButton</code> through the kit barrel (<code>ui/index.ts</code>). The phone draws the same row with its own primitives (<code>mobile/src/features/conversations/ChatPills.tsx</code>).</p>
+<p><code>src/renderer/src/components/ui/ChatPill.tsx</code>, exporting <code>ChatPill</code>, <code>ChatPillRow</code>, <code>ChatPillCard</code>, <code>ChatToolButton</code> and <code>MinimiseButton</code> through the kit barrel (<code>ui/index.ts</code>). The phone draws the same row with its own primitives (<code>mobile/src/features/conversations/ChatPills.tsx</code>), and the tool buttons in its composer (<code>mobile/src/features/conversations/ChatToolButtons.tsx</code>).</p>
 </div>
 </div>
 <details class="catalog-source"><summary>components/chat-pill/component.css</summary><pre><code>/* Chat pill — what a chat has going on, one pill each, in a row above its
@@ -19411,11 +19494,9 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
   gap: var(--sem-space-xs);
   height: var(--sem-size-chat-pill);
   padding: 0 var(--sem-space-md) 0 var(--sem-space-xs);
-  /* ds-lint-allow: the wash and hairline are the pill's own hue token at a fixed strength; a token per hue per strength would be 32 */
-  border: 1px solid color-mix(in srgb, var(--ds-chat-pill-hue) 34%, transparent);
+  border: 1px solid var(--sem-color-border-default);
   border-radius: var(--sem-radius-pill);
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 11%, transparent);
+  background: var(--sem-color-bg-hover);
   color: var(--sem-color-text-primary);
   font-family: var(--sem-font-family-ui);
   font-size: var(--sem-font-size-meta);
@@ -19425,8 +19506,7 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 }
 
 .ds-chat-pill:hover {
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 19%, transparent);
+  background: var(--sem-color-bg-active);
 }
 
 .ds-chat-pill:focus-visible {
@@ -19435,10 +19515,44 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 }
 
 .ds-chat-pill[aria-expanded='true'] {
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  border-color: color-mix(in srgb, var(--ds-chat-pill-hue) 62%, transparent);
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 26%, transparent);
+  border-color: var(--sem-color-border-strong);
+  background: var(--sem-color-bg-active);
+}
+
+/* A pill whose state needs the person: its tone's wash and hairline, and the
+ * count in the tone. Warn waits on the person; error went wrong. */
+.ds-chat-pill--warn {
+  --ds-chat-pill-tone: var(--sem-color-status-warn);
+}
+.ds-chat-pill--error {
+  --ds-chat-pill-tone: var(--sem-color-status-danger);
+}
+
+.ds-chat-pill--warn,
+.ds-chat-pill--error {
+  /* ds-lint-allow: the wash and hairline are the state's own tone token at a fixed strength */
+  border-color: color-mix(in srgb, var(--ds-chat-pill-tone) 34%, transparent);
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 11%, transparent);
+}
+
+.ds-chat-pill--warn:hover,
+.ds-chat-pill--error:hover {
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 19%, transparent);
+}
+
+.ds-chat-pill--warn[aria-expanded='true'],
+.ds-chat-pill--error[aria-expanded='true'] {
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  border-color: color-mix(in srgb, var(--ds-chat-pill-tone) 62%, transparent);
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 26%, transparent);
+}
+
+.ds-chat-pill--warn .ds-chat-pill__count,
+.ds-chat-pill--error .ds-chat-pill__count {
+  color: var(--ds-chat-pill-tone);
 }
 
 .ds-chat-pill__glyph {
@@ -19449,7 +19563,7 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 }
 
 .ds-chat-pill__count {
-  color: var(--ds-chat-pill-hue);
+  color: var(--sem-color-text-muted);
   font-weight: var(--sem-font-weight-emphasis);
   font-variant-numeric: tabular-nums;
 }
@@ -19476,6 +19590,9 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 }
 .ds-chat-pill--scheduled {
   --ds-chat-pill-hue: var(--sem-color-pill-scheduled);
+}
+.ds-chat-pill--workflow {
+  --ds-chat-pill-hue: var(--sem-color-pill-workflow);
 }
 .ds-chat-pill--mcp {
   --ds-chat-pill-hue: var(--sem-color-pill-mcp);
@@ -19538,6 +19655,43 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 }
 
 /* The one minimise control: round, the pill's height, a hairline, muted ink. */
+/* The tool buttons beside the composer's &quot;+&quot;: MCP and Skills, what the chat
+ * can use. Quiet grey with no ground until the pointer is on it, as the &quot;+&quot;;
+ * the warning tone while something there needs the person. */
+.ds-chat-tool-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sem-space-xs);
+  height: var(--sem-size-control-sm);
+  padding: 0 var(--sem-space-sm);
+  border: 0;
+  border-radius: var(--sem-radius-control);
+  background: transparent;
+  color: var(--sem-color-text-muted);
+  font-family: var(--sem-font-family-ui);
+  font-size: var(--sem-font-size-meta);
+  line-height: var(--sem-font-line-tight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-chat-tool-button:hover {
+  background: var(--sem-color-bg-hover);
+  color: var(--sem-color-text-primary);
+}
+
+.ds-chat-tool-button:focus-visible {
+  outline: var(--sem-focus-ring);
+  outline-offset: var(--sem-focus-ring-offset);
+}
+
+.ds-chat-tool-button--warn,
+.ds-chat-tool-button--warn:hover {
+  background: var(--sem-color-status-warn-soft);
+  color: var(--sem-color-status-warn);
+}
+
 .ds-minimise-button {
   display: inline-grid;
   flex: none;
@@ -19611,7 +19765,7 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
 &lt;/head&gt;
 &lt;body&gt;
 &lt;div class=&quot;demo-stage&quot; data-mode=&quot;light&quot;&gt;
-  &lt;p class=&quot;demo-label&quot;&gt;Light: a busy chat. Each pill opens one card above the row; the round button at the end hides the row.&lt;/p&gt;
+  &lt;p class=&quot;demo-label&quot;&gt;Light: a busy chat, calm. Each pill opens one card above the row; the round button at the end hides the row.&lt;/p&gt;
   &lt;div class=&quot;ds-chat-pill-card ds-chat-pill-card--fit demo-card&quot; role=&quot;dialog&quot; aria-label=&quot;Tasks&quot;&gt;
     &lt;div class=&quot;ds-chat-pill-card__head&quot;&gt;Tasks &lt;span class=&quot;ds-chat-pill-card__sub&quot;&gt;3 of 7 done&lt;/span&gt;
       &lt;span style=&quot;flex: 1&quot;&gt;&lt;/span&gt;
@@ -19629,6 +19783,17 @@ button.ds-inbox-row:not(.ds-inbox-row--selected):hover {
     &lt;button class=&quot;ds-chat-pill ds-chat-pill--running&quot;&gt;&lt;span&gt;:5173&lt;/span&gt;&lt;span class=&quot;ds-chat-pill__count&quot;&gt;+2&lt;/span&gt;&lt;/button&gt;
     &lt;button class=&quot;ds-chat-pill ds-chat-pill--scheduled&quot;&gt;&lt;span class=&quot;ds-chat-pill__label&quot;&gt;Scheduled&lt;/span&gt;&lt;span class=&quot;ds-chat-pill__count&quot;&gt;2&lt;/span&gt;&lt;/button&gt;
     &lt;button class=&quot;ds-minimise-button&quot; aria-label=&quot;Hide agent activity&quot;&gt;&lt;svg viewBox=&quot;0 0 16 16&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;path d=&quot;M4 6l4 4 4-4&quot; /&gt;&lt;/svg&gt;&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;p class=&quot;demo-label demo-label--second&quot;&gt;Needs the person: a sub-agent waiting on an answer, and a workflow agent that failed.&lt;/p&gt;
+  &lt;div class=&quot;ds-chat-pill-row&quot;&gt;
+    &lt;button class=&quot;ds-chat-pill ds-chat-pill--agents ds-chat-pill--warn&quot; aria-label=&quot;2 sub-agents working, 1 waiting on you&quot;&gt;&lt;span&gt;2&lt;/span&gt;&lt;span class=&quot;ds-chat-pill__label&quot;&gt;agents&lt;/span&gt;&lt;/button&gt;
+    &lt;button class=&quot;ds-chat-pill ds-chat-pill--workflow ds-chat-pill--error&quot; aria-label=&quot;Workflow build-items, 4 of 21 done, 1 agent failed&quot;&gt;&lt;span class=&quot;ds-chat-pill__label&quot;&gt;Workflow&lt;/span&gt;&lt;span class=&quot;ds-chat-pill__count&quot;&gt;4/21&lt;/span&gt;&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;p class=&quot;demo-label demo-label--second&quot;&gt;Beside the composer's &quot;+&quot;: what the chat can use, in quiet grey, and MCP in the warning tone while a server needs a sign-in.&lt;/p&gt;
+  &lt;div class=&quot;ds-chat-pill-row&quot;&gt;
+    &lt;button class=&quot;ds-chat-tool-button&quot; aria-label=&quot;MCP, 3 servers connected&quot;&gt;&lt;span&gt;MCP&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;/button&gt;
+    &lt;button class=&quot;ds-chat-tool-button&quot; aria-label=&quot;Skills, 21 this chat can use&quot;&gt;&lt;span&gt;Skills&lt;/span&gt;&lt;span&gt;21&lt;/span&gt;&lt;/button&gt;
+    &lt;button class=&quot;ds-chat-tool-button ds-chat-tool-button--warn&quot; aria-label=&quot;MCP, 2 servers connected, 1 needs attention&quot;&gt;&lt;span&gt;MCP&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;/button&gt;
   &lt;/div&gt;
   &lt;p class=&quot;demo-label demo-label--second&quot;&gt;Tight: a narrow window drops the words before the row would wrap.&lt;/p&gt;
   &lt;div class=&quot;ds-chat-pill-row ds-chat-pill-row--tight demo-narrow&quot;&gt;

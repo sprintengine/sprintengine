@@ -28,6 +28,9 @@ import type {
   ConversationWireLocalServer,
   ConversationWorkflow,
 } from "../../../../packages/conversation-protocol/src/public";
+import { copy } from "../../../../src/shared/copy";
+
+const words = copy.panels.agentChat.chatPills;
 
 /** A pull request as the listed chat carries it: the fields the pill reads. */
 export type PhonePillPullRequest = {
@@ -63,6 +66,8 @@ export type PhonePillFacts = {
   workflow: WorkflowPill | null;
   pullRequests: PhonePillPullRequest[];
   scheduledCount: number;
+  /** The scheduled messages that did not send. */
+  scheduledFailed: number;
   shown: Record<ChatStatusPillId, boolean>;
   /** The pills that show, in row order. */
   order: ChatStatusPillId[];
@@ -83,6 +88,8 @@ export function phonePillFacts(input: {
   pullRequests: readonly PhonePillPullRequest[] | undefined;
   localServers: readonly ConversationWireLocalServer[] | undefined;
   scheduledCount: number;
+  /** The scheduled messages that did not send, which turn the Scheduled pill to the error tone. */
+  scheduledFailed?: number;
   /** The workflows the chat's agent started. */
   workflows?: readonly ConversationWorkflow[];
 }): PhonePillFacts {
@@ -170,25 +177,53 @@ export function phonePillFacts(input: {
     workflow,
     pullRequests,
     scheduledCount: input.scheduledCount,
+    scheduledFailed: input.scheduledFailed ?? 0,
     shown,
     order: CHAT_STATUS_PILLS.filter((id) => shown[id]),
   };
 }
 
 /**
- * The row as a whole: whether it draws at all, which it does while a status
- * pill has something to say or the chat has something it can use (a
- * knowledge base, skills); and what the small pill that brings a hidden row
- * back counts. That count is the status pills only, as on the desktop: a
- * knowledge base or skills are what the chat can use, not what it has going
- * on.
+ * Whether a pill's state needs the person, and why in words, as the desktop's
+ * row reads it (`pillAttention` in `agentChat/chatPills.tsx`): a sub-agent
+ * waiting on an answer is the warning tone, a workflow agent that failed or a
+ * scheduled message that did not send the error tone. Every other state is
+ * calm (owner, 2026-12-05).
+ */
+export function phonePillAttention(
+  id: ChatStatusPillId,
+  facts: Pick<PhonePillFacts, "agents" | "workflow" | "scheduledFailed">,
+): { tone: "warn" | "error"; why: string } | null {
+  switch (id) {
+    case "agents": {
+      const waiting = facts.agents.filter((agent) => agent.subagent?.status === "needs_input").length;
+      return waiting > 0 ? { tone: "warn", why: words.agentsWaiting(waiting) } : null;
+    }
+    case "workflow": {
+      const failed = facts.workflow?.failed ?? 0;
+      return failed > 0 ? { tone: "error", why: words.workflowAgentsFailed(failed) } : null;
+    }
+    case "scheduled":
+      return facts.scheduledFailed > 0 ? { tone: "error", why: words.scheduledNotSent(facts.scheduledFailed) } : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Whether the row draws at all: while any status pill has something to say
+ * or the chat's project has a knowledge base; and what the small pill that
+ * brings a hidden row back counts. That count is the status pills only, as on
+ * the desktop: a knowledge base is what the chat can use, not what it has
+ * going on. MCP and Skills are buttons beside the composer's "+", not pills
+ * (owner, 2026-12-05).
  */
 export function phonePillRow(
   facts: Pick<PhonePillFacts, "order">,
-  input: { knowledge: string | null | undefined; skills: boolean; mcp?: boolean },
+  input: { knowledge: string | null | undefined },
 ): { draws: boolean; hiddenCount: number | null } {
   return {
-    draws: facts.order.length > 0 || Boolean(input.knowledge) || input.skills || input.mcp === true,
+    draws: facts.order.length > 0 || Boolean(input.knowledge),
     hiddenCount: facts.order.length > 0 ? facts.order.length : null,
   };
 }

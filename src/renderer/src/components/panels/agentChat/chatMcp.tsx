@@ -1,8 +1,10 @@
-// The MCP pill and its card: the MCP servers a chat's agent reaches, how each
-// is connected, and the tools each connected one brought (owner, 2026-12-03:
-// "MCP servers show their tools"). The pill stacks the connected servers'
-// logos and counts them, and says nothing about servers waiting on a sign-in
-// (owner ruling 2026-12-03); their state is in the card. The card lists the
+// The MCP button and its card: the MCP servers a chat's agent reaches, how
+// each is connected, and the tools each connected one brought (owner,
+// 2026-12-03: "MCP servers show their tools"). The button stands beside the
+// composer's "+" in quiet grey and counts the connected servers (owner,
+// 2026-12-05). It names no server waiting on a sign-in (owner ruling
+// 2026-12-03), but while one waits, or one failed, it wears the warning tone,
+// because that needs the person to act; their state is in the card. The card lists the
 // servers on the left with their state in words, and the selected server's
 // tools on the right, the read-only and destructive ones marked, with the
 // skills its plugin brings. A server waiting on a sign-in offers Sign in, and
@@ -44,6 +46,7 @@ import {
   Badge,
   ChatPill,
   ChatPillCard,
+  ChatToolButton,
   Input,
   LinkButton,
   MicroChip,
@@ -157,24 +160,9 @@ export function McpServerLogo({ id, size }: { id: string; size: number }): JSX.E
   return <ExtensionIcon slug={mcpIconSlug(mcpServerName(id))} name={name} size={size} />
 }
 
-/** The pill's face: up to three connected servers' logos, sideways, or the MCP mark when none is connected. */
-function LogoStack({ servers }: { servers: readonly AgentMcpServer[] }): JSX.Element {
-  const shown = servers.slice(0, 3)
-  if (shown.length === 0) return <McpGlyph className="icon-sm" />
-  return (
-    <span className="flex items-center">
-      {shown.map((server, index) => (
-        <span key={server.id} className={`flex rounded-full ${index > 0 ? '-ml-1.5' : ''}`}>
-          <McpServerLogo id={server.id} size={16} />
-        </span>
-      ))}
-    </span>
-  )
-}
+// ── The button ─────────────────────────────────────────────────────────────
 
-// ── The pill ───────────────────────────────────────────────────────────────
-
-/** The MCP pill, held by the chat view, since the Skills card's MCP servers link opens the same card. */
+/** The MCP button, held by the chat view, since the Skills card's MCP servers link opens the same card. */
 export type ChatMcpPill = {
   servers: readonly AgentMcpServer[]
   /** The chat's CLI reports its servers' state (not an ACP agent). */
@@ -186,30 +174,33 @@ export type ChatMcpPill = {
 }
 
 /**
- * "MCP" and the count of connected servers, with their logos (owner ruling
- * 2026-12-03). Shown while the chat's agent has any server; a server waiting
- * on a sign-in is neither counted nor named here.
+ * "MCP" and the count of connected servers, in quiet grey beside the
+ * composer's "+" (owner, 2026-12-05). Shown while the chat's agent has any
+ * server; a server waiting on a sign-in is not counted. While one failed or
+ * waits on a sign-in, the button wears the warning tone and says how many
+ * need attention, since that needs the person to act.
  */
-export function McpPillButton({ pill, suppressTip }: { pill: ChatMcpPill; suppressTip: boolean }): JSX.Element | null {
+export function McpComposerButton({ pill }: { pill: ChatMcpPill }): JSX.Element | null {
   const facts = useMemo(() => mcpPillOf(pill.servers), [pill.servers])
   if (!facts) return null
-  // Until a server's state is known the pill names them and counts nothing:
-  // "none connected" would be a guess, and for an ACP agent always one.
+  // Until a server's state is known the button names them and counts
+  // nothing: "none connected" would be a guess, and for an ACP agent always one.
   const known = pill.reported && facts.stateKnown
+  const needing = known ? facts.needsAction.length : 0
+  const name = known ? words.pill(facts.connected.length, facts.servers.length) : words.pillServers(facts.servers.length)
   const tip = known
     ? words.pillTip(facts.connected.map((server) => mcpServerShownName(server.id)))
     : words.serversTip(facts.servers.map((server) => mcpServerShownName(server.id)))
   return (
-    <Tooltip content={tip} suppressed={suppressTip || pill.open}>
-      <ChatPill
+    <Tooltip content={needing > 0 ? `${tip} · ${words.needsAction(needing)}` : tip} suppressed={pill.open}>
+      <ChatToolButton
         ref={pill.pillRef}
-        hue="mcp"
         open={pill.open}
-        aria-label={
-          known ? words.pill(facts.connected.length, facts.servers.length) : words.pillServers(facts.servers.length)
-        }
+        warn={needing > 0}
+        aria-label={needing > 0 ? `${name}, ${words.needsAction(needing)}` : name}
         aria-controls={pill.open ? pill.cardId : undefined}
-        glyph={<LogoStack servers={facts.connected} />}
+        data-chat-mcp-button=""
+        glyph={<McpGlyph className="icon-sm" />}
         label={words.mcp}
         count={known && facts.connected.length > 0 ? facts.connected.length : undefined}
         onClick={pill.onToggle}

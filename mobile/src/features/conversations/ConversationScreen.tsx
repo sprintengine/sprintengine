@@ -59,6 +59,7 @@ import { ChatPills } from "./ChatPills";
 import { phonePillFacts } from "./chatPillsLogic";
 import { useChatPref } from "../../storage/chatPrefs";
 import { ChatComposer } from "./ChatComposer";
+import { McpComposerButton, SkillsComposerButton } from "./ChatToolButtons";
 import { usePhoneKnowledgeBase } from "./KnowledgeBaseSheet";
 import { knowledgeLocation } from "./knowledgeBaseLogic";
 import { conversationChanges } from "./composerStripLogic";
@@ -1230,6 +1231,7 @@ export function ConversationScreen({
         pullRequests: activeThread.pullRequests ?? listedThread.pullRequests,
         localServers: activeThread.localServers ?? listedThread.localServers,
         scheduledCount: chat.desktopScheduled.length,
+        scheduledFailed: chat.desktopScheduled.filter((message) => message.failure !== undefined).length,
         workflows: chat.pills.workflows,
       }),
     [
@@ -1242,10 +1244,10 @@ export function ConversationScreen({
       listedThread.pullRequests,
       activeThread.localServers,
       listedThread.localServers,
-      chat.desktopScheduled.length,
+      chat.desktopScheduled,
     ],
   );
-  // The skills the chat's CLI runs, for the Skills pill's sheet: read from the
+  // The skills the chat's CLI runs, for the Skills button's sheet: read from the
   // desktop each time the sheet opens (asking may start the CLI there), and
   // offered where this phone may put a message in the box.
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -1274,14 +1276,14 @@ export function ConversationScreen({
     });
   };
   // Behind the desktop's command list (`conversation.listCommands`), as the
-  // desktop's pill is; gone once a read says the chat has none, as there.
+  // desktop's Skills button is; gone once a read says the chat has none, as there.
   const skillsCount = skillsPillCount(skillsRead);
   const skillsPill =
     canOperate && chat.api && chat.offers.commandList && (skillsCount === null || skillsCount > 0 || skillsOpen)
       ? { count: skillsCount, onOpen: openSkills }
       : null;
   // The MCP servers the chat's agent has in its project on the desktop, how
-  // each connected and its tools, for the MCP pill: read as the chat opens and
+  // each connected and its tools, for the MCP button: read as the chat opens and
   // again as a turn starts and ends, since a turn is when the CLI reports them.
   const [mcpOpen, setMcpOpen] = useState(false);
   const mcpServers = usePhoneMcpServers(
@@ -1297,6 +1299,7 @@ export function ConversationScreen({
         connected: mcpPillFacts.connected,
         total: mcpPillFacts.total,
         known: mcpPillFacts.known,
+        needing: mcpPillFacts.needing,
         onOpen: () => {
           setMcpOpen(true);
           mcpServers.reread();
@@ -1806,8 +1809,6 @@ export function ConversationScreen({
             onOpenPullRequest={(pr) => (onOpenPullRequest ? onOpenPullRequest(pr.url) : openPullRequest(pr))}
             {...(canAct ? { onStopBackground: () => void command({ kind: "interrupt" }) } : {})}
             knowledge={knowledgeLocation(knowledge?.state ?? null)}
-            skills={skillsPill}
-            mcp={mcpPill}
             scheduledRows={
               <View>
                 {chat.desktopScheduled.map((message) => {
@@ -2044,6 +2045,14 @@ export function ConversationScreen({
                 tags={
                   sendAt !== null ? (
                     <SendTimeTag at={sendAt} onPress={() => setSheet("sendAt")} onRemove={() => setSendAt(null)} />
+                  ) : null
+                }
+                tools={
+                  mcpPill || skillsPill ? (
+                    <>
+                      {mcpPill ? <McpComposerButton {...mcpPill} /> : null}
+                      {skillsPill ? <SkillsComposerButton {...skillsPill} /> : null}
+                    </>
                   ) : null
                 }
               />

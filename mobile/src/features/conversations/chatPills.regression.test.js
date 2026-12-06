@@ -90,17 +90,16 @@ test("a goal alone keeps Tasks; a stopped server alone shows no Running", () => 
   assert.deepEqual(facts.order, ["tasks"]);
 });
 
-test("the row draws for a knowledge base or skills alone, and its hidden pill counts only the status pills", () => {
+test("the row draws for a knowledge base alone, and its hidden pill counts only the status pills", () => {
   const { phonePillRow } = require(path.join(buildRoot, "src/features/conversations/chatPillsLogic.js"));
   const quiet = phonePillFacts(QUIET);
-  assert.deepEqual(phonePillRow(quiet, { knowledge: null, skills: false }), { draws: false, hiddenCount: null });
-  assert.deepEqual(phonePillRow(quiet, { knowledge: "~/notes/studio-knowledge", skills: false }), {
+  assert.deepEqual(phonePillRow(quiet, { knowledge: null }), { draws: false, hiddenCount: null });
+  assert.deepEqual(phonePillRow(quiet, { knowledge: "~/notes/studio-knowledge" }), {
     draws: true,
     hiddenCount: null,
   });
-  assert.deepEqual(phonePillRow(quiet, { knowledge: null, skills: true }), { draws: true, hiddenCount: null });
   const busy = phonePillFacts({ ...QUIET, entries: [todo], scheduledCount: 2 });
-  assert.deepEqual(phonePillRow(busy, { knowledge: "acme/studio-knowledge", skills: true }), {
+  assert.deepEqual(phonePillRow(busy, { knowledge: "acme/studio-knowledge" }), {
     draws: true,
     hiddenCount: 2,
   });
@@ -161,4 +160,23 @@ test("an agent started below a workflow's agent is listed while it runs, however
       ["Check", "Review"],
     ],
   );
+});
+
+test("a pill is calm until its state needs the person, as on the desktop", () => {
+  const { phonePillAttention } = require(path.join(buildRoot, "src/features/conversations/chatPillsLogic.js"));
+  const sub = (agentId, status) => ({ agentId, title: agentId, status, providerId: "codex" });
+  const calm = phonePillFacts({ ...QUIET, entries: [todo], subagents: [sub("s1", "working")], scheduledCount: 1 });
+  for (const id of calm.order) assert.equal(phonePillAttention(id, calm), null, id);
+  // A sub-agent waiting on an answer is the warning tone, and says so.
+  const waiting = phonePillFacts({ ...QUIET, subagents: [sub("s1", "working"), sub("s2", "needs_input")] });
+  assert.deepEqual(phonePillAttention("agents", waiting), { tone: "warn", why: "1 waiting on you" });
+  // A workflow agent that failed, and a scheduled message that did not send, are the error tone.
+  const failing = phonePillFacts({
+    ...QUIET,
+    workflows: [{ ...workflow, agents: [{ ...workflow.agents[0], state: "failed" }, workflow.agents[1]] }],
+    scheduledCount: 2,
+    scheduledFailed: 1,
+  });
+  assert.deepEqual(phonePillAttention("workflow", failing), { tone: "error", why: "1 agent failed" });
+  assert.deepEqual(phonePillAttention("scheduled", failing), { tone: "error", why: "1 did not send" });
 });

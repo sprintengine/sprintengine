@@ -107,6 +107,13 @@ test('the pill shows while any server is listed and counts only the connected on
   expect(mcpPillOf([{ id: 'figma', status: 'needs-auth' }])!.connected).toEqual([])
   expect(pill.stateKnown).toBe(true)
   expect(mcpPillOf([{ id: 'linear' }])!.stateKnown).toBe(false)
+  // What needs the person: a server that failed or waits on a sign-in.
+  expect(
+    mcpPillOf([{ id: 'figma', status: 'needs-auth' }, { id: 'db', status: 'failed' }, { id: 'ok', status: 'connected' }])!
+      .needsAction.map((server) => server.id)
+      .sort(),
+  ).toEqual(['db', 'figma'])
+  expect(mcpPillOf([{ id: 'ok', status: 'connected' }, { id: 'off', status: 'disabled' }])!.needsAction).toEqual([])
   expect(mcpPillOf([])).toBeNull()
   expect(mcpPillOf(undefined)).toBeNull()
 })

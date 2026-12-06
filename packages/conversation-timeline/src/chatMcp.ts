@@ -178,12 +178,19 @@ export type McpPill<Server extends ChatMcpServer> = {
    * saying that none is connected.
    */
   stateKnown: boolean
+  /**
+   * The servers that need the person: one that failed, or one waiting on a
+   * sign-in. The MCP button wears the warning colour while there is any
+   * (owner, 2026-12-05), and says so in words.
+   */
+  needsAction: Server[]
 }
 
 /**
  * The MCP pill: shown while the chat's CLI reaches any server, and counting
  * only the connected ones. Servers waiting on a sign-in are not counted or
- * named on the pill (owner ruling 2026-12-03); their state is in the card.
+ * named on the pill (owner ruling 2026-12-03); their state is in the card,
+ * and the pill says only that something needs the person (`needsAction`).
  * Null when there are none.
  */
 export function mcpPillOf<Server extends ChatMcpServer>(
@@ -195,6 +202,7 @@ export function mcpPillOf<Server extends ChatMcpServer>(
     servers: ordered,
     connected: ordered.filter((server) => server.status === 'connected'),
     stateKnown: ordered.some((server) => server.status !== undefined),
+    needsAction: ordered.filter((server) => server.status === 'failed' || server.status === 'needs-auth'),
   }
 }
 

@@ -380,25 +380,83 @@ test('the Knowledge card names where the knowledge base is, and nothing else', (
   expect(card()).toBeNull()
 })
 
-test('Knowledge stands before Skills at the far end, and the Skills card opening closes the Knowledge card', () => {
-  function Both({ skillsOpen }: { skillsOpen: boolean }) {
+test('Knowledge stands alone at the far end, and another card opening (Skills, MCP) closes its card', () => {
+  function Both({ otherOpen }: { otherOpen: boolean }) {
     const facts = useChatPillFacts(QUIET)
     return (
       <ChatPillsRow
         facts={facts}
         onHide={() => undefined}
         knowledge="~/notes/studio-knowledge"
-        otherCardOpen={skillsOpen}
-        skills={{ count: 4, recent: [], open: skillsOpen, cardId: 'skills-card', onToggle: () => undefined }}
+        otherCardOpen={otherOpen}
       />
     )
   }
-  act(() => root.render(<Both skillsOpen={false} />))
-  expect(pills().map((button) => button.dataset.chatPill)).toEqual(['knowledge', 'skills'])
+  act(() => root.render(<Both otherOpen={false} />))
+  expect(pills().map((button) => button.dataset.chatPill)).toEqual(['knowledge'])
   act(() => pill('knowledge')!.click())
   expect(card()?.querySelector('[data-knowledge-location]')).not.toBeNull()
-  act(() => root.render(<Both skillsOpen />))
+  act(() => root.render(<Both otherOpen />))
   expect(card()).toBeNull()
+})
+
+test('a pill is calm, a neutral fill with its hue in the glyph alone, while nothing needs the person', () => {
+  act(() =>
+    root.render(<Row input={{ ...QUIET, entries: todoEntries, subagents: [subagent()], pullRequests: [pr()] }} />),
+  )
+  for (const button of pills()) {
+    expect(button.dataset.attention, button.dataset.chatPill).toBeUndefined()
+    expect(button.className).toContain('bg-[color:var(--bg-hover)]')
+    expect(button.style.getPropertyValue('--pill-wash')).toBe('')
+  }
+  // The count is in muted ink, not the hue.
+  expect(pill('tasks')!.querySelector('.tabular-nums')!.className).toContain('text-[color:var(--text-muted)]')
+})
+
+test('a sub-agent waiting on an answer turns the Agents pill to the warning tone, and says so', () => {
+  act(() =>
+    root.render(
+      <Row input={{ ...QUIET, subagents: [subagent(), subagent({ id: 'sub-2', status: 'needs_input' })] }} />,
+    ),
+  )
+  const agents = pill('agents')!
+  expect(agents.dataset.attention).toBe('warn')
+  expect(agents.getAttribute('aria-label')).toBe('2 sub-agents working, 1 waiting on you')
+  expect(agents.style.getPropertyValue('--pill-wash')).toContain('var(--tone-warn)')
+})
+
+test('a workflow agent that failed turns the Workflow pill to the error tone, and says so', () => {
+  act(() =>
+    root.render(
+      <Row
+        input={{
+          ...QUIET,
+          workflows: [
+            workflow({
+              agents: [
+                { index: 0, laneId: 'workflow:task_flow:0', label: 'item-a', state: 'failed' },
+                { index: 1, laneId: 'workflow:task_flow:1', label: 'item-b', state: 'running' },
+              ],
+            }),
+          ],
+        }}
+      />,
+    ),
+  )
+  const flow = pill('workflow')!
+  expect(flow.dataset.attention).toBe('error')
+  expect(flow.getAttribute('aria-label')).toContain('1 agent failed')
+})
+
+test('while hidden, the small pill beside the "+" wears the tone of a hidden pill that needs the person', () => {
+  function Show() {
+    const facts = useChatPillFacts({ ...QUIET, subagents: [subagent({ status: 'needs_input' })] })
+    return <ChatPillsShowButton facts={facts} onShow={() => undefined} />
+  }
+  act(() => root.render(<Show />))
+  const button = host.querySelector<HTMLButtonElement>('[data-chat-pills-show]')!
+  expect(button.dataset.attention).toBe('warn')
+  expect(button.getAttribute('aria-label')).toBe('See agent activity, 1 waiting on you')
 })
 
 function workflow(overrides: Partial<ConversationWorkflow> = {}): ConversationWorkflow {

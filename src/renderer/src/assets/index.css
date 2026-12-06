@@ -4911,6 +4911,29 @@ body:has([data-selection-pane]:focus-within)
   scrollbar-gutter: stable;
 }
 
+/* What floats over a chat transcript's foot (FloatOverFoot in
+ * agentChat/transcriptEnds.tsx): the row of pills, the cards above it and
+ * "Jump to latest". It stands on the top edge of the composer area, a quarter
+ * rem down into its top padding, so the transcript scrolls on beneath the
+ * pills and shows between them, down to the composer (owner, 2026-12-05).
+ * Only the things in it take the pointer, so the space between the pills
+ * scrolls and selects the transcript under it. The pills are mixed toward the
+ * chat's own ground rather than toward transparent (--pill-ground,
+ * ui/ChatPill.tsx), so they look as they did on the bare ground and the text
+ * under them does not show through. */
+.float-over-foot {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% - 0.25rem);
+  z-index: var(--z-float);
+  pointer-events: none;
+  --pill-ground: var(--agent-surface);
+}
+
+.float-over-foot :is([data-chat-pill], [data-minimise-button], [data-chat-pill-card], [data-float-control]) {
+  pointer-events: auto;
+}
+
 /* A chat scrolls up under the window's band, and at the band's far right the
  * panel toggle stands over the scroller's own lane. The bar starts below the
  * band, so its thumb never runs up under the toggle and crops it, whichever

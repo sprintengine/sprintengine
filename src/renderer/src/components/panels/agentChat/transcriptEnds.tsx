@@ -14,12 +14,21 @@
 // changed. As the list's header and footer the gap is measured with the rest,
 // so the end the list scrolls to is the real end, gap included.
 //
-// Nothing here depends on what the tray or the composer hold. They sit under
-// the transcript in the chat's column, not over it, so the scroller already
-// ends where they begin, and as they grow or shrink the list follows its own
-// box: pinned to the end, it stays there (`layout` in AgentChatView's
-// end-follow triggers); reading scrollback, its offset holds.
+// The tray and the composer sit under the transcript in the chat's column,
+// not over it, so the scroller already ends where they begin. As they grow or
+// shrink the list follows its own box: pinned to the end, it stays there
+// (`layout` in AgentChatView's end-follow triggers); reading scrollback, its
+// offset holds.
+//
+// The row of pills is the exception. It floats over the transcript's foot, so
+// the text scrolls on beneath it and shows between the pills (owner,
+// 2026-12-05). The foot therefore grows by the height of whatever floats there,
+// `--float-clearance`, which `useFloatClearance` measures and sets on the
+// transcript. Scrolled to the end, the last row then rests clear of the pills,
+// and since the foot is measured with the rest of the list, its end is still
+// the real end.
 
+import { useCallback, type RefCallback, type RefObject } from 'react'
 import type React from 'react'
 
 /** Above the first row: the gap, then whatever the head holds (Load earlier). */
@@ -31,14 +40,55 @@ export function TranscriptHead({ children }: { children?: React.ReactNode }): Re
   )
 }
 
-/** Below the last row: the gap, and nothing else. */
-export const TRANSCRIPT_FOOT = <div aria-hidden="true" data-transcript-foot="" className="pb-4" />
+/** Below the last row: the gap, and room for whatever floats over the foot. */
+export const TRANSCRIPT_FOOT = (
+  <div aria-hidden="true" data-transcript-foot="" className="pb-[calc(var(--float-clearance,0px)+1rem)]" />
+)
 
 /**
  * What a keyboard or a find match scrolls a row into view with: the same gap,
- * so a row brought into view at either edge does not land flush against it.
+ * so a row brought into view at either edge does not land flush against it,
+ * and at the foot not under the pills either.
  */
-export const TRANSCRIPT_SCROLL_PADDING_CLASS = 'scroll-py-4'
+export const TRANSCRIPT_SCROLL_PADDING_CLASS = 'scroll-pt-4 scroll-pb-[calc(var(--float-clearance,0px)+1rem)]'
+
+/**
+ * What floats over the transcript's foot, from the top of the chat's composer
+ * area up: the row of pills, the cards that open above it, and "Jump to
+ * latest". `.float-over-foot` (index.css) places it, and only the things in it
+ * take the pointer; the space between them is the transcript's, to scroll and
+ * to select text in. It stands a quarter rem down into the composer area's top
+ * padding, where the pills stood when they were in the flow, so they keep
+ * their place.
+ */
+export const FLOAT_OVER_FOOT_CLASS = 'float-over-foot chat-column-gutter'
+
+/**
+ * A ref for the element that floats over the transcript's foot. It keeps
+ * `--float-clearance` on `transcriptRef` equal to that element's height as it
+ * changes. With nothing in its flow (the pills hidden, or none with anything to
+ * say) the element is zero high, and the foot is the plain gap.
+ *
+ * A ref rather than a wrapping component, so that a keystroke in the composer
+ * redraws nothing more than it did before the row floated
+ * (chatRenderBudget.test.tsx).
+ */
+export function useFloatClearance(transcriptRef: RefObject<HTMLElement | null>): RefCallback<HTMLElement> {
+  return useCallback(
+    (layer: HTMLElement | null) => {
+      if (!layer) return
+      const set = () => {
+        transcriptRef.current?.style.setProperty('--float-clearance', `${Math.ceil(layer.offsetHeight)}px`)
+      }
+      set()
+      if (typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(set)
+      observer.observe(layer)
+      return () => observer.disconnect()
+    },
+    [transcriptRef],
+  )
+}
 
 /**
  * Where a message the person just sent comes to rest: a sixth of the way down

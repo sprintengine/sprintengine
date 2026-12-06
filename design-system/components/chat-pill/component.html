@@ -42,7 +42,7 @@
 </head>
 <body>
 <div class="demo-stage" data-mode="light">
-  <p class="demo-label">Light: a busy chat. Each pill opens one card above the row; the round button at the end hides the row.</p>
+  <p class="demo-label">Light: a busy chat, calm. Each pill opens one card above the row; the round button at the end hides the row.</p>
   <div class="ds-chat-pill-card ds-chat-pill-card--fit demo-card" role="dialog" aria-label="Tasks">
     <div class="ds-chat-pill-card__head">Tasks <span class="ds-chat-pill-card__sub">3 of 7 done</span>
       <span style="flex: 1"></span>
@@ -60,6 +60,17 @@
     <button class="ds-chat-pill ds-chat-pill--running"><span>:5173</span><span class="ds-chat-pill__count">+2</span></button>
     <button class="ds-chat-pill ds-chat-pill--scheduled"><span class="ds-chat-pill__label">Scheduled</span><span class="ds-chat-pill__count">2</span></button>
     <button class="ds-minimise-button" aria-label="Hide agent activity"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" /></svg></button>
+  </div>
+  <p class="demo-label demo-label--second">Needs the person: a sub-agent waiting on an answer, and a workflow agent that failed.</p>
+  <div class="ds-chat-pill-row">
+    <button class="ds-chat-pill ds-chat-pill--agents ds-chat-pill--warn" aria-label="2 sub-agents working, 1 waiting on you"><span>2</span><span class="ds-chat-pill__label">agents</span></button>
+    <button class="ds-chat-pill ds-chat-pill--workflow ds-chat-pill--error" aria-label="Workflow build-items, 4 of 21 done, 1 agent failed"><span class="ds-chat-pill__label">Workflow</span><span class="ds-chat-pill__count">4/21</span></button>
+  </div>
+  <p class="demo-label demo-label--second">Beside the composer's "+": what the chat can use, in quiet grey, and MCP in the warning tone while a server needs a sign-in.</p>
+  <div class="ds-chat-pill-row">
+    <button class="ds-chat-tool-button" aria-label="MCP, 3 servers connected"><span>MCP</span><span>3</span></button>
+    <button class="ds-chat-tool-button" aria-label="Skills, 21 this chat can use"><span>Skills</span><span>21</span></button>
+    <button class="ds-chat-tool-button ds-chat-tool-button--warn" aria-label="MCP, 2 servers connected, 1 needs attention"><span>MCP</span><span>2</span></button>
   </div>
   <p class="demo-label demo-label--second">Tight: a narrow window drops the words before the row would wrap.</p>
   <div class="ds-chat-pill-row ds-chat-pill-row--tight demo-narrow">

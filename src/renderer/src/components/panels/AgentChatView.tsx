@@ -228,6 +228,8 @@ function openMacosPrivacySettings(): void {
 import { settleDisclosureResize, useStickToBottom } from './agentChat/useStickToBottom'
 import {
   sentMessageRestOffset,
+  useFloatClearance,
+  FLOAT_OVER_FOOT_CLASS,
   TRANSCRIPT_FOOT,
   TRANSCRIPT_SCROLL_PADDING_CLASS,
   TranscriptHead,
@@ -284,10 +286,11 @@ import {
   ChatSkillsCard,
   chatSkillEntries,
   rememberSkillUse,
+  SkillsComposerButton,
   useSkillUses,
   type ChatSkillEntry,
 } from './agentChat/chatSkills'
-import { ChatMcpCard, useChatMcpServers } from './agentChat/chatMcp'
+import { ChatMcpCard, McpComposerButton, useChatMcpServers } from './agentChat/chatMcp'
 import { mcpServersReportedBy } from '../../../../../packages/conversation-timeline/src/public'
 import {
   chatActionsOffered,
@@ -3246,6 +3249,8 @@ function ConversationChatBodyAt({
   // composer's caret was, as a block of its own, and the caret waits on a fresh
   // line under it. The field keeps its caret while focus is in the transcript.
   const transcriptRef = useRef<HTMLDivElement | null>(null)
+  // The pills float over the transcript's foot, which makes room for them.
+  const floatOverFootRef = useFloatClearance(transcriptRef)
   // Declared below; read through a ref by the window's hand-offs (mountedChatViews).
   const quoteIntoComposerRef = useRef<(markdown: string) => void>(() => undefined)
   const quoteIntoComposer = useCallback(
@@ -4947,11 +4952,11 @@ function ConversationChatBodyAt({
     [skillsOffered, skillsCount, skillsCardOpen, recentSkillNames, skillsCardId, closeSkillsCard, openSkillsCard],
   )
   // ── The MCP servers the chat can use ─────────────────────────────────────
-  // The MCP pill and its card (agentChat/chatMcp.tsx): the servers the chat's
-  // CLI has in its folder, how each connected, and each one's tools. Read as
-  // the chat opens and again as a turn starts and ends, since a turn is when
-  // the CLI reports its servers. The Skills card's "MCP servers" link opens
-  // the same card, so it is reachable from "+" while the pills are hidden.
+  // The MCP button beside the "+" and its card (agentChat/chatMcp.tsx): the
+  // servers the chat's CLI has in its folder, how each connected, and each
+  // one's tools. Read as the chat opens and again as a turn starts and ends,
+  // since a turn is when the CLI reports its servers. The Skills card's "MCP
+  // servers" link opens the same card.
   const mcpCardId = useId()
   const mcpPillRef = useRef<HTMLButtonElement | null>(null)
   const mcpOpenedFrom = useRef<'pill' | 'skills'>('pill')
@@ -5270,19 +5275,96 @@ function ConversationChatBodyAt({
               {announcement}
             </div>
             <div inert={replay !== null} className="chat-column-gutter relative pb-4 pt-1">
-              {!atBottom && timelineRows.length > 0 ? (
-                // Solid at rest, not the outline's transparent ground: it floats
-                // over the transcript, and a see-through pill let the text run
-                // through its label (see FloatingButton in ui/Buttons).
-                <FloatingButton
-                  size="xs"
-                  onClick={jumpToLatest}
-                  className="absolute -top-10 left-1/2 z-[var(--z-float)] -translate-x-1/2 whitespace-nowrap"
-                >
-                  <ChevronDownIcon className="icon-xs shrink-0" />
-                  {newReplies > 0 ? `${newReplies} new ${newReplies === 1 ? 'reply' : 'replies'}` : 'Jump to latest'}
-                </FloatingButton>
-              ) : null}
+              {/* Over the transcript's foot, not in this area's flow: the
+              transcript scrolls on beneath the pills and shows between them,
+              down to the composer (transcriptEnds.tsx). */}
+              <div ref={floatOverFootRef} data-float-over-foot="" className={FLOAT_OVER_FOOT_CLASS}>
+                {!atBottom && timelineRows.length > 0 ? (
+                  // Solid at rest, not the outline's transparent ground: it floats
+                  // over the transcript, and a see-through pill let the text run
+                  // through its label (see FloatingButton in ui/Buttons). It
+                  // stands above the pills, where it stood when they were in the
+                  // composer area's flow.
+                  <FloatingButton
+                    size="xs"
+                    onClick={jumpToLatest}
+                    data-float-control=""
+                    className="absolute bottom-full left-1/2 z-[var(--z-float)] mb-5 -translate-x-1/2 whitespace-nowrap"
+                  >
+                    <ChevronDownIcon className="icon-xs shrink-0" />
+                    {newReplies > 0 ? `${newReplies} new ${newReplies === 1 ? 'reply' : 'replies'}` : 'Jump to latest'}
+                  </FloatingButton>
+                ) : null}
+                {/* What the chat has going on, one pill each, above the tray and
+                the box: hidden by the round button at the row's end, shown
+                again from the small pill beside the "+". */}
+                {actionsCardOpen && chatActionsModel ? (
+                  <ChatActionsCard model={chatActionsModel} onClose={closeActionsCard} onOpenMenuAt={openPlusMenuAt} />
+                ) : null}
+                {skillsCardOpen && skillsOffered ? (
+                  <ChatSkillsCard
+                    id={skillsCardId}
+                    skills={chatSkills}
+                    loading={conversationCommands.loading || pairedSkillInventory.loading}
+                    error={chatSkills.length === 0 ? (commandCatalog?.error ?? null) : null}
+                    onPick={pickChatSkill}
+                    onClose={closeSkillsCard}
+                    // Adding installs on this machine, so a chat listed by
+                    // another one is not offered it, as the picker's Browse.
+                    {...(pairedSkills
+                      ? {}
+                      : {
+                          onAddSkills: () => {
+                            setSkillsCardOpen(false)
+                            openExtensionsSurface({ view: CATALOGUE_VIEWS.skills })
+                          },
+                        })}
+                    {...(mcpOffered ? { onMcpServers: () => openMcpCard('skills') } : {})}
+                    className="absolute inset-x-0 bottom-full z-[var(--z-float)] mb-2"
+                  />
+                ) : null}
+                {mcpCardOpen && mcpOffered ? (
+                  <ChatMcpCard
+                    id={mcpCardId}
+                    servers={chatMcp.servers ?? []}
+                    reported={mcpServersReportedBy(chatCli)}
+                    loading={chatMcp.loading}
+                    error={chatMcp.error}
+                    skills={chatSkills}
+                    {...(skillsOffered
+                      ? {
+                          onPickSkill: (entry: ChatSkillEntry) => {
+                            setMcpCardOpen(false)
+                            pickChatSkill(entry)
+                          },
+                        }
+                      : {})}
+                    {...(mcpCardActions ? { actions: mcpCardActions } : {})}
+                    onChanged={rereadMcp}
+                    // Servers arrive inside plugins, which install on this
+                    // machine, so a chat listed by another one is not offered it.
+                    {...(pairedSkills
+                      ? {}
+                      : {
+                          onAddServer: () => {
+                            setMcpCardOpen(false)
+                            addMcpServer()
+                          },
+                        })}
+                    onClose={closeMcpCard}
+                    className="absolute inset-x-0 bottom-full z-[var(--z-float)] mb-2"
+                  />
+                ) : null}
+                {pillsShown ? (
+                  <ChatPillsRow
+                    facts={pillFacts}
+                    onHide={hidePills}
+                    knowledge={knowledgeLocation}
+                    otherCardOpen={(actionsCardOpen && chatActionsModel !== null) || skillsCardOpen || mcpCardOpen}
+                    onCardOpen={closeOtherCards}
+                  />
+                ) : null}
+              </div>
               {/*
                * The composer tray: everything the chat has to say about the next
                * message, one row each, most urgent against the composer — the
@@ -5293,77 +5375,6 @@ function ConversationChatBodyAt({
                * what the session can and cannot do, and what the person just
                * changed, stay beside it.
                */}
-              {/* What the chat has going on, one pill each, above the tray and
-              the box: hidden by the round button at the row's end, shown
-              again from the small pill beside the "+". */}
-              {actionsCardOpen && chatActionsModel ? (
-                <ChatActionsCard model={chatActionsModel} onClose={closeActionsCard} onOpenMenuAt={openPlusMenuAt} />
-              ) : null}
-              {skillsCardOpen && skillsOffered ? (
-                <ChatSkillsCard
-                  id={skillsCardId}
-                  skills={chatSkills}
-                  loading={conversationCommands.loading || pairedSkillInventory.loading}
-                  error={chatSkills.length === 0 ? (commandCatalog?.error ?? null) : null}
-                  onPick={pickChatSkill}
-                  onClose={closeSkillsCard}
-                  // Adding installs on this machine, so a chat listed by
-                  // another one is not offered it, as the picker's Browse.
-                  {...(pairedSkills
-                    ? {}
-                    : {
-                        onAddSkills: () => {
-                          setSkillsCardOpen(false)
-                          openExtensionsSurface({ view: CATALOGUE_VIEWS.skills })
-                        },
-                      })}
-                  {...(mcpOffered ? { onMcpServers: () => openMcpCard('skills') } : {})}
-                  className="absolute inset-x-0 bottom-full z-[var(--z-float)] mb-2"
-                />
-              ) : null}
-              {mcpCardOpen && mcpOffered ? (
-                <ChatMcpCard
-                  id={mcpCardId}
-                  servers={chatMcp.servers ?? []}
-                  reported={mcpServersReportedBy(chatCli)}
-                  loading={chatMcp.loading}
-                  error={chatMcp.error}
-                  skills={chatSkills}
-                  {...(skillsOffered
-                    ? {
-                        onPickSkill: (entry: ChatSkillEntry) => {
-                          setMcpCardOpen(false)
-                          pickChatSkill(entry)
-                        },
-                      }
-                    : {})}
-                  {...(mcpCardActions ? { actions: mcpCardActions } : {})}
-                  onChanged={rereadMcp}
-                  // Servers arrive inside plugins, which install on this
-                  // machine, so a chat listed by another one is not offered it.
-                  {...(pairedSkills
-                    ? {}
-                    : {
-                        onAddServer: () => {
-                          setMcpCardOpen(false)
-                          addMcpServer()
-                        },
-                      })}
-                  onClose={closeMcpCard}
-                  className="absolute inset-x-0 bottom-full z-[var(--z-float)] mb-2"
-                />
-              ) : null}
-              {pillsShown ? (
-                <ChatPillsRow
-                  facts={pillFacts}
-                  onHide={hidePills}
-                  knowledge={knowledgeLocation}
-                  otherCardOpen={(actionsCardOpen && chatActionsModel !== null) || skillsCardOpen || mcpCardOpen}
-                  onCardOpen={closeOtherCards}
-                  skills={skillsPill}
-                  mcp={mcpPill}
-                />
-              ) : null}
               <ComposerTray
                 minimise={trayMinimise}
                 // In full even while the tray is minimised: a request the agent
@@ -5837,6 +5848,11 @@ function ConversationChatBodyAt({
                       {...(pairedSkills ? {} : { onAddServer: addMcpServer })}
                     />
                   ) : null}
+                  {/* What the chat can use, in quiet grey beside the "+": its
+                  MCP servers and its skills, each opening its card above the
+                  pills (owner, 2026-12-05). */}
+                  {mcpPill ? <McpComposerButton pill={mcpPill} /> : null}
+                  {skillsPill ? <SkillsComposerButton skills={skillsPill} /> : null}
                   {pillsShown ? null : <ChatPillsShowButton facts={pillFacts} onShow={showPills} />}
                   {/* The tags: when the message is to go, then each skill attached to the next turn. */}
                   {sendAt !== null ? (

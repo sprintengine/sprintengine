@@ -33,11 +33,9 @@
   gap: var(--sem-space-xs);
   height: var(--sem-size-chat-pill);
   padding: 0 var(--sem-space-md) 0 var(--sem-space-xs);
-  /* ds-lint-allow: the wash and hairline are the pill's own hue token at a fixed strength; a token per hue per strength would be 32 */
-  border: 1px solid color-mix(in srgb, var(--ds-chat-pill-hue) 34%, transparent);
+  border: 1px solid var(--sem-color-border-default);
   border-radius: var(--sem-radius-pill);
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 11%, transparent);
+  background: var(--sem-color-bg-hover);
   color: var(--sem-color-text-primary);
   font-family: var(--sem-font-family-ui);
   font-size: var(--sem-font-size-meta);
@@ -47,8 +45,7 @@
 }
 
 .ds-chat-pill:hover {
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 19%, transparent);
+  background: var(--sem-color-bg-active);
 }
 
 .ds-chat-pill:focus-visible {
@@ -57,10 +54,44 @@
 }
 
 .ds-chat-pill[aria-expanded='true'] {
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  border-color: color-mix(in srgb, var(--ds-chat-pill-hue) 62%, transparent);
-  /* ds-lint-allow: the pill's own hue token at a fixed strength */
-  background: color-mix(in srgb, var(--ds-chat-pill-hue) 26%, transparent);
+  border-color: var(--sem-color-border-strong);
+  background: var(--sem-color-bg-active);
+}
+
+/* A pill whose state needs the person: its tone's wash and hairline, and the
+ * count in the tone. Warn waits on the person; error went wrong. */
+.ds-chat-pill--warn {
+  --ds-chat-pill-tone: var(--sem-color-status-warn);
+}
+.ds-chat-pill--error {
+  --ds-chat-pill-tone: var(--sem-color-status-danger);
+}
+
+.ds-chat-pill--warn,
+.ds-chat-pill--error {
+  /* ds-lint-allow: the wash and hairline are the state's own tone token at a fixed strength */
+  border-color: color-mix(in srgb, var(--ds-chat-pill-tone) 34%, transparent);
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 11%, transparent);
+}
+
+.ds-chat-pill--warn:hover,
+.ds-chat-pill--error:hover {
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 19%, transparent);
+}
+
+.ds-chat-pill--warn[aria-expanded='true'],
+.ds-chat-pill--error[aria-expanded='true'] {
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  border-color: color-mix(in srgb, var(--ds-chat-pill-tone) 62%, transparent);
+  /* ds-lint-allow: the state's own tone token at a fixed strength */
+  background: color-mix(in srgb, var(--ds-chat-pill-tone) 26%, transparent);
+}
+
+.ds-chat-pill--warn .ds-chat-pill__count,
+.ds-chat-pill--error .ds-chat-pill__count {
+  color: var(--ds-chat-pill-tone);
 }
 
 .ds-chat-pill__glyph {
@@ -71,7 +102,7 @@
 }
 
 .ds-chat-pill__count {
-  color: var(--ds-chat-pill-hue);
+  color: var(--sem-color-text-muted);
   font-weight: var(--sem-font-weight-emphasis);
   font-variant-numeric: tabular-nums;
 }
@@ -98,6 +129,9 @@
 }
 .ds-chat-pill--scheduled {
   --ds-chat-pill-hue: var(--sem-color-pill-scheduled);
+}
+.ds-chat-pill--workflow {
+  --ds-chat-pill-hue: var(--sem-color-pill-workflow);
 }
 .ds-chat-pill--mcp {
   --ds-chat-pill-hue: var(--sem-color-pill-mcp);
@@ -160,6 +194,43 @@
 }
 
 /* The one minimise control: round, the pill's height, a hairline, muted ink. */
+/* The tool buttons beside the composer's "+": MCP and Skills, what the chat
+ * can use. Quiet grey with no ground until the pointer is on it, as the "+";
+ * the warning tone while something there needs the person. */
+.ds-chat-tool-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sem-space-xs);
+  height: var(--sem-size-control-sm);
+  padding: 0 var(--sem-space-sm);
+  border: 0;
+  border-radius: var(--sem-radius-control);
+  background: transparent;
+  color: var(--sem-color-text-muted);
+  font-family: var(--sem-font-family-ui);
+  font-size: var(--sem-font-size-meta);
+  line-height: var(--sem-font-line-tight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-chat-tool-button:hover {
+  background: var(--sem-color-bg-hover);
+  color: var(--sem-color-text-primary);
+}
+
+.ds-chat-tool-button:focus-visible {
+  outline: var(--sem-focus-ring);
+  outline-offset: var(--sem-focus-ring-offset);
+}
+
+.ds-chat-tool-button--warn,
+.ds-chat-tool-button--warn:hover {
+  background: var(--sem-color-status-warn-soft);
+  color: var(--sem-color-status-warn);
+}
+
 .ds-minimise-button {
   display: inline-grid;
   flex: none;

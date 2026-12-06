@@ -1,10 +1,12 @@
-// The Skills pill and its card: every skill the chat can use, the ones used
+// The Skills button and its card: every skill the chat can use, the ones used
 // lately on this machine first, then the rest grouped by where each comes from,
 // with a search over all of them. Clicking one puts it in the text box, so a
 // skill is found without typing `/` (owner, 2026-12-03). The "+" menu's
 // "Skills, plugins & MCPs" row opens the same card in an open chat, so the two
 // never disagree; there is no shelf of skills above the text box (owner chose
-// the pill only).
+// the pill only). The pill became a quiet button beside the composer's "+"
+// (owner, 2026-12-05), since it says what the chat can use rather than what
+// it has going on.
 //
 // The skills are what the chat's CLI says it runs in the chat's folder, the
 // skill rows of its `/` list, read through the same command list the `/` menu
@@ -39,7 +41,7 @@ import {
 } from '../../../../../shared/skills'
 import { skillRepoLabel } from '../../../../../shared/skill-repo'
 import { copy } from '../../../../../shared/copy'
-import { ChatPill, ChatPillCard, Input, LinkButton, RowButton, SkillMark, Spinner, Tooltip } from '../../ui'
+import { ChatPill, ChatPillCard, ChatToolButton, Input, LinkButton, RowButton, SkillMark, Spinner, Tooltip } from '../../ui'
 
 const words = copy.panels.agentChat.chatSkills
 
@@ -187,9 +189,45 @@ export function resetSkillUsesCache(): void {
   usesCache = null
 }
 
-// ── The pill's glyph ───────────────────────────────────────────────────────
+// ── The button ─────────────────────────────────────────────────────────────
 
-/** A four-pointed spark with a smaller one beside it: the Skills pill's mark. */
+/**
+ * The Skills button beside the composer's "+": what the chat can use rather
+ * than what it has going on, there whenever the chat has skills. Its card is
+ * held by the chat view, since the "+" menu opens the same card.
+ */
+export type ChatSkillsPill = {
+  /** How many skills the chat can use; null while that is not known yet (a chat on a paired machine, until asked). */
+  count: number | null
+  /** The names used most lately, for the tooltip. */
+  recent: readonly string[]
+  open: boolean
+  cardId: string
+  /** The button, where the card hands focus back as it closes. */
+  pillRef?: React.Ref<HTMLButtonElement>
+  onToggle: () => void
+}
+
+/** "Skills" and how many, in quiet grey, beside the composer's "+". */
+export function SkillsComposerButton({ skills }: { skills: ChatSkillsPill }): JSX.Element {
+  return (
+    <Tooltip content={words.pillTip(skills.recent)} suppressed={skills.open}>
+      <ChatToolButton
+        ref={skills.pillRef}
+        open={skills.open}
+        aria-label={words.pill(skills.count)}
+        aria-controls={skills.open ? skills.cardId : undefined}
+        data-chat-skills-button=""
+        glyph={<SkillsPillGlyph />}
+        label={words.skills}
+        count={skills.count ?? undefined}
+        onClick={skills.onToggle}
+      />
+    </Tooltip>
+  )
+}
+
+/** A four-pointed spark with a smaller one beside it: the Skills button's mark. */
 export function SkillsPillGlyph({ className = 'icon-sm' }: { className?: string }): JSX.Element {
   return (
     <svg

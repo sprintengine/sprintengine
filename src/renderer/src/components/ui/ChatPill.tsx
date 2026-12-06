@@ -1,15 +1,20 @@
 // Chat pills: the row above a chat's composer that says what the chat has
-// going on, one pill each, and the card a pill opens. The same file holds the
+// going on, one pill each, and the card a pill opens; and the quiet buttons
+// beside the composer's "+" for what the chat can use. The same file holds the
 // round minimise button, the one minimise control in the chat (owner,
 // 2026-12-03, round 11): pointing down it hides the pills, minimises the tray
 // and closes a pill's card; the minimised tray's line ends in it pointing up.
 //
 // Spec: design-system/components/chat-pill/component.md.
 //
-// Every pill wears a hue of its own (`--sem-color-pill-*`): the glyph and the
-// count take it, the wash and hairline are it mixed toward transparent, and the
-// words stay in text ink. Nothing moves or grows under the pointer (owner
-// ruling 2026-11-30); hover deepens the wash.
+// A pill is calm while all is well (owner, 2026-12-05): a neutral fill and
+// hairline, its hue in the glyph alone, the words in text ink and the count in
+// muted ink. A pill whose state needs the person (a sub-agent waiting on an
+// answer, a workflow agent that failed, a scheduled message that did not go)
+// wears that state's tone instead: the tone's wash and hairline, and the count
+// in the tone. Nothing moves or grows under the pointer (owner ruling
+// 2026-11-30); hover deepens the fill. Nothing is shown on hover alone, since
+// live activity has to stay in sight.
 
 import React, { useCallback, useLayoutEffect, useRef, type JSX } from 'react'
 
@@ -18,39 +23,59 @@ import { FOCUS_RING_CLASS } from './tokens'
 export type ChatPillHue =
   'agents' | 'workflow' | 'tasks' | 'pr' | 'running' | 'scheduled' | 'mcp' | 'skills' | 'knowledge'
 
+/** A state that needs the person: `warn` waits on them, `error` went wrong. */
+export type ChatPillAttention = 'warn' | 'error'
+
 /** The hue's ink, for a glyph drawn in a pill's colour outside the pill (its card's rows). */
 export function chatPillInk(hue: ChatPillHue): string {
   return `var(--sem-color-pill-${hue})`
 }
 
-// The wash and hairline at rest, under the pointer, and open: the hue at a
-// fixed strength each, as the spec's table has them.
-function pillStyle(hue: ChatPillHue, open: boolean): React.CSSProperties {
-  const ink = chatPillInk(hue)
+// A pill that needs the person takes its tone's wash and hairline at rest,
+// under the pointer, and open, at the fixed strengths the spec's table has.
+//
+// The wash is mixed toward `--pill-ground` where a row sets one, and toward
+// transparent where none does. A row that floats over the transcript sets it
+// to the chat's own ground, so the pill looks as it would on the bare ground
+// but is opaque, and the text that scrolls beneath it does not show through
+// its words. A calm pill's neutral fill is opaque already.
+const PILL_GROUND = 'var(--pill-ground, transparent)'
+
+function attentionStyle(attention: ChatPillAttention, open: boolean): React.CSSProperties {
+  const tone = `var(--tone-${attention})`
   return {
-    ['--pill-hue' as string]: ink,
-    ['--pill-wash' as string]: `color-mix(in srgb, ${ink} ${open ? 26 : 11}%, transparent)`,
-    ['--pill-wash-hover' as string]: `color-mix(in srgb, ${ink} ${open ? 26 : 19}%, transparent)`,
-    borderColor: `color-mix(in srgb, ${ink} ${open ? 62 : 34}%, transparent)`,
+    ['--pill-tone' as string]: tone,
+    ['--pill-wash' as string]: `color-mix(in srgb, ${tone} ${open ? 26 : 11}%, ${PILL_GROUND})`,
+    ['--pill-wash-hover' as string]: `color-mix(in srgb, ${tone} ${open ? 26 : 19}%, ${PILL_GROUND})`,
+    borderColor: `color-mix(in srgb, ${tone} ${open ? 62 : 34}%, transparent)`,
   }
 }
+
+const CALM_CLASS = 'border-[color:var(--border-default)] bg-[color:var(--bg-hover)] hover:bg-[color:var(--bg-active)]'
+const CALM_OPEN_CLASS = 'border-[color:var(--border-strong)] bg-[color:var(--bg-active)]'
+const ATTENTION_CLASS = 'bg-[color:var(--pill-wash)] hover:bg-[color:var(--pill-wash-hover)]'
 
 export type ChatPillProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   hue: ChatPillHue
   /** Its card is up. */
   open?: boolean
+  /**
+   * Its state needs the person, which its accessible name says in words too:
+   * the pill wears the tone rather than its calm fill.
+   */
+  attention?: ChatPillAttention | null
   /** The pill's glyph or logos, drawn in its hue. */
   glyph?: React.ReactNode
   /** The words, which the row drops before it would overflow. */
   label?: React.ReactNode
   /** What stays when the words go: a number, a port, a pull request's number. */
   children?: React.ReactNode
-  /** A count or a fraction, in the hue. */
+  /** A count or a fraction, in muted ink, or in the tone while the pill needs the person. */
   count?: React.ReactNode
 }
 
 export const ChatPill = React.forwardRef<HTMLButtonElement, ChatPillProps>(function ChatPill(
-  { hue, open = false, glyph, label, children, count, className, style, type, ...rest },
+  { hue, open = false, attention = null, glyph, label, children, count, className, style, type, ...rest },
   ref,
 ) {
   return (
@@ -59,12 +84,17 @@ export const ChatPill = React.forwardRef<HTMLButtonElement, ChatPillProps>(funct
       type={type ?? 'button'}
       aria-expanded={open}
       data-chat-pill={hue}
+      data-attention={attention ?? undefined}
       {...rest}
-      style={{ ...pillStyle(hue, open), ...style }}
+      style={{
+        ['--pill-hue' as string]: chatPillInk(hue),
+        ...(attention ? attentionStyle(attention, open) : {}),
+        ...style,
+      }}
       className={[
         'inline-flex h-[var(--sem-size-chat-pill)] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border',
         'pl-1.5 pr-2.5 group-data-[tight]/pills:pr-2',
-        'bg-[color:var(--pill-wash)] hover:bg-[color:var(--pill-wash-hover)]',
+        attention ? ATTENTION_CLASS : open ? CALM_OPEN_CLASS : CALM_CLASS,
         'text-meta leading-none text-[color:var(--text-strong)]',
         FOCUS_RING_CLASS,
         className ?? '',
@@ -78,8 +108,63 @@ export const ChatPill = React.forwardRef<HTMLButtonElement, ChatPillProps>(funct
       {children}
       {label ? <span className="group-data-[tight]/pills:hidden">{label}</span> : null}
       {count !== undefined && count !== null ? (
-        <span className="font-medium tabular-nums text-[color:var(--pill-hue)]">{count}</span>
+        <span
+          className={`font-medium tabular-nums ${
+            attention ? 'text-[color:var(--pill-tone)]' : 'text-[color:var(--text-muted)]'
+          }`}
+        >
+          {count}
+        </span>
       ) : null}
+    </button>
+  )
+})
+
+/**
+ * A quiet button beside the composer's "+" for what the chat can use rather
+ * than what it has going on: MCP and Skills (owner, 2026-12-05). Grey glyph,
+ * words and count, and no fill until the pointer is on it, as the "+" beside
+ * it. While something there needs the person (an MCP server that failed or
+ * waits on a sign-in), it wears the warning tone, glyph, words and fill, and
+ * its accessible name says why.
+ */
+export const ChatToolButton = React.forwardRef<
+  HTMLButtonElement,
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+    glyph: React.ReactNode
+    label: React.ReactNode
+    count?: React.ReactNode
+    /** Its card is up. */
+    open?: boolean
+    /** Something here needs the person. */
+    warn?: boolean
+  }
+>(function ChatToolButton({ glyph, label, count, open = false, warn = false, className, type, ...rest }, ref) {
+  return (
+    <button
+      ref={ref}
+      type={type ?? 'button'}
+      aria-expanded={open}
+      data-chat-tool=""
+      data-attention={warn ? 'warn' : undefined}
+      {...rest}
+      className={[
+        'interactive inline-flex h-control-sm shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2',
+        'text-meta leading-none',
+        warn
+          ? 'bg-[color:var(--tone-warn-soft)] text-[color:var(--tone-warn)]'
+          : open
+            ? 'bg-[color:var(--bg-active)] text-[color:var(--text-strong)]'
+            : 'text-[color:var(--text-muted)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-strong)]',
+        FOCUS_RING_CLASS,
+        className ?? '',
+      ].join(' ')}
+    >
+      <span aria-hidden="true" className="flex shrink-0 items-center">
+        {glyph}
+      </span>
+      <span>{label}</span>
+      {count !== undefined && count !== null ? <span className="tabular-nums">{count}</span> : null}
     </button>
   )
 })
@@ -164,7 +249,9 @@ export const MinimiseButton = React.forwardRef<
       {...rest}
       className={[
         'interactive inline-grid size-[var(--sem-size-chat-pill)] shrink-0 place-items-center rounded-full',
-        'border border-[color:var(--border-default)] bg-transparent text-[color:var(--text-muted)]',
+        // On the row's ground where it sets one (see PILL_GROUND above), so
+        // it stays legible over the transcript as the pills do.
+        'border border-[color:var(--border-default)] bg-[color:var(--pill-ground,transparent)] text-[color:var(--text-muted)]',
         'hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-strong)]',
         FOCUS_RING_CLASS,
         className ?? '',

@@ -1223,11 +1223,11 @@ const FAR_SKILLS = [
   { name: 'github:file-pr', description: 'Open a pull request that leads with the problem', source: 'skill' as const },
 ]
 
-test("a chat over there has the Skills pill: its card lists that machine's skills once opened, and a pick goes in the box", async () => {
+test("a chat over there has the Skills button: its card lists that machine's skills once opened, and a pick goes in the box", async () => {
   const chat = await mountRemote({ access: 'operate', sendSkills: true, commands: FAR_SKILLS })
   try {
     await settleTurn(chat)
-    const pill = chat.host.querySelector<HTMLButtonElement>('[data-chat-pills] [data-chat-pill="skills"]')
+    const pill = chat.host.querySelector<HTMLButtonElement>('[data-chat-skills-button]')
     expect(pill, 'the pill is there before anything is asked').not.toBeNull()
     expect(pill!.getAttribute('aria-label')).toBe('Skills')
     expect(chat.far['conversation.listCommands'], 'nothing is asked as the chat opens').not.toHaveBeenCalled()
@@ -1239,7 +1239,7 @@ test("a chat over there has the Skills pill: its card lists that machine's skill
     // The CLI's skill over there, and the skill that machine's app installed
     // that its CLI has not listed; a command that is not a skill is not here.
     expect(rows()).toEqual(['systematic-debugging', 'github:file-pr'])
-    expect(chat.host.querySelector('[data-chat-pills] [data-chat-pill="skills"]')!.getAttribute('aria-label')).toBe(
+    expect(chat.host.querySelector('[data-chat-skills-button]')!.getAttribute('aria-label')).toBe(
       'Skills, 2 this chat can use',
     )
     // Adding installs on this machine, so a chat over there is not offered it.
@@ -1279,7 +1279,7 @@ test('a chat over there draws each skill with the plugin artwork that machine fo
   try {
     await settleTurn(chat)
     await chat.act(async () =>
-      chat.host.querySelector<HTMLButtonElement>('[data-chat-pills] [data-chat-pill="skills"]')!.click(),
+      chat.host.querySelector<HTMLButtonElement>('[data-chat-skills-button]')!.click(),
     )
     await settleSearch(chat)
     // The CLI's plugin skill wears the picture the far machine put on its command.
@@ -1295,7 +1295,7 @@ test('a chat over there draws each skill with the plugin artwork that machine fo
   }
 })
 
-test('the "+" menu\'s Skills row opens the same card as the pill in a chat over there', async () => {
+test('the "+" menu\'s Skills row opens the same card as the Skills button in a chat over there', async () => {
   const chat = await mountRemote({ access: 'operate', sendSkills: true, commands: FAR_SKILLS })
   try {
     await settleTurn(chat)
@@ -1306,7 +1306,7 @@ test('the "+" menu\'s Skills row opens the same card as the pill in a chat over 
     await chat.act(async () => row!.click())
     await settleSearch(chat)
     expect(chat.host.querySelector('[data-chat-skills-card]')).not.toBeNull()
-    expect(chat.host.querySelector('[data-chat-pills] [data-chat-pill="skills"]')!.getAttribute('aria-expanded')).toBe(
+    expect(chat.host.querySelector('[data-chat-skills-button]')!.getAttribute('aria-expanded')).toBe(
       'true',
     )
   } finally {
@@ -1314,11 +1314,11 @@ test('the "+" menu\'s Skills row opens the same card as the pill in a chat over 
   }
 })
 
-test('a pairing that may only follow has no Skills pill', async () => {
+test('a pairing that may only follow has no Skills button', async () => {
   const chat = await mountRemote({ access: 'read', commands: FAR_SKILLS })
   try {
     await settleTurn(chat)
-    expect(chat.host.querySelector('[data-chat-pill="skills"]')).toBeNull()
+    expect(chat.host.querySelector('[data-chat-skills-button]')).toBeNull()
   } finally {
     await chat.unmount()
   }
@@ -2213,7 +2213,7 @@ test('a chat over there that takes that machine\'s skills lists them in the "+" 
 // A server the machine lists for the chat's CLI there, failed when its chat last said.
 const failedServer = { id: 'tracker', transport: 'http', scope: 'user', status: 'failed', error: 'timed out' }
 
-test("a chat over there has the MCP pill for that machine's servers, and clicking a connected one lists its tools", async () => {
+test("a chat over there has the MCP button for that machine's servers, and clicking a connected one lists its tools", async () => {
   const github = {
     id: 'plugin:github:github',
     transport: 'http',
@@ -2234,8 +2234,11 @@ test("a chat over there has the MCP pill for that machine's servers, and clickin
   })
   try {
     await chat.act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
-    const pill = chat.host.querySelector<HTMLButtonElement>('[data-chat-pills] [data-chat-pill="mcp"]')
-    expect(pill?.getAttribute('aria-label')).toBe('MCP, 1 server connected')
+    const pill = chat.host.querySelector<HTMLButtonElement>('[data-chat-mcp-button]')
+    // The failed server is not counted, but it needs the person, which the
+    // button says in words and in the warning tone, as it does for a chat here.
+    expect(pill?.getAttribute('aria-label')).toBe('MCP, 1 server connected, 1 needs attention')
+    expect(pill?.dataset.attention).toBe('warn')
     await chat.act(async () => pill!.click())
     await chat.act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
     const servers = () =>
@@ -2289,8 +2292,9 @@ test("a chat over there in a worktree of its own shows the servers that machine 
       { workspaceId: key.workspaceId, cli: 'claude-code', agentId: key.agentId },
       key.connectionId,
     )
-    const pill = chat.host.querySelector<HTMLButtonElement>('[data-chat-pills] [data-chat-pill="mcp"]')
+    const pill = chat.host.querySelector<HTMLButtonElement>('[data-chat-mcp-button]')
     expect(pill?.getAttribute('aria-label')).toBe('MCP, 1 server connected')
+    expect(pill?.dataset.attention).toBeUndefined()
     await chat.act(async () => pill!.click())
     await chat.act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(

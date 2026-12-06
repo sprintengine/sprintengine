@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+### Added (what needs the person)
+
+- `McpPill.needsAction`: the servers that failed or wait on a sign-in, which
+  the MCP button beside the composer's "+" wears the warning tone for.
+- `WorkflowPill.failed`: how many of the running workflow's agents failed,
+  which the Workflow pill wears the error tone for.
+
 ### Added (workflows)
 
 - `ConversationProjection.workflows`: the workflows the chat's agent started,
