@@ -8,7 +8,17 @@ it.
   - `index.html` is the homepage.
   - `tour.html` is served at `/tour`. It is the page that "See it work" opens.
   - `styles.css` holds what both pages share. `app-window.css` and
-    `app-window.js` draw the hand-built app window that both pages show.
+    `app-window.js` draw the hand-built app window that the tour shows.
+  - The `app-clone*` files draw the homepage's clone of the app in its dark
+    theme. The clone plays a chat and then a workspace of two terminals, and
+    on wide screens a phone beside it mirrors each scene. `app-clone.js`
+    writes the window, the scene files write what plays in it, and
+    `app-clone-play.js` fits it to its card and runs the loop. The CSS is
+    split the same way. `app-clone-tokens.css` copies the app's dark tokens
+    from `design-system/`, because the site can't load files from outside
+    `public/`. When those tokens change, copy them here again.
+  - `fonts/` holds Inter and JetBrains Mono, served from the site itself,
+    with their licences.
   - `404.html` is the page for anything that isn't found.
   - `brand/` holds the brand kit's SVGs.
 - `worker.js` answers the download routes. Every other request is served from
