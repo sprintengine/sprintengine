@@ -62,7 +62,6 @@ async function fixture() {
     permissionPreset: 'bypass',
   })
   assert.ok(started.ok)
-  const sessionId = started.session.sessionId
   // As the upload route stages them: a picture in a staging folder, gone with
   // its reference, and a file in Studio's store of a device's files.
   const upload = async (index: number) => {
@@ -74,7 +73,8 @@ async function fixture() {
     await writeFile(file, 'the notes')
     const pictureId = host.registerUpload!({
       deviceId: 'laptop',
-      sessionId,
+      workspaceId: key.workspaceId,
+      agentId: key.agentId,
       path: picture,
       name: 'screenshot.png',
       mediaType: 'image/png',
@@ -83,7 +83,8 @@ async function fixture() {
     })
     const fileId = host.registerUpload!({
       deviceId: 'laptop',
-      sessionId,
+      workspaceId: key.workspaceId,
+      agentId: key.agentId,
       path: file,
       name: 'notes.txt',
       mediaType: 'text/plain',

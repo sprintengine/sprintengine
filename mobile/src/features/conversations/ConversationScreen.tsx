@@ -65,6 +65,7 @@ import { conversationChanges } from "./composerStripLogic";
 import { contextRingLabel, contextRingValue } from "./contextUsage";
 import {
   CHAT_IMAGE_MAX_BYTES,
+  chatAttach,
   composerOptions,
   PHONE_START_AS,
   type AttachSource,
@@ -492,16 +493,6 @@ export function ConversationScreen({
     };
   }, []);
   const mounted = useRef(true);
-  const uploadSession = useRef(activeThread.sessionId);
-  uploadSession.current = activeThread.sessionId;
-  // Uploads belong to the session they went to, so a new session drops them.
-  // Not on mount: the box may open holding New's pictures for this session.
-  const clearedForSession = useRef(activeThread.sessionId);
-  useEffect(() => {
-    if (clearedForSession.current === activeThread.sessionId) return;
-    clearedForSession.current = activeThread.sessionId;
-    setUploads([]);
-  }, [activeThread.sessionId]);
   // A revoked phone is recorded against its desktop; when that desktop is the
   // active one the session gate takes over and offers pairing again.
   useEffect(() => {
@@ -859,7 +850,7 @@ export function ConversationScreen({
   const uploadFile = async (): Promise<{ id: string; name: string; file: true } | null> => {
     const picked = await pickChatFile();
     if (!picked) return null;
-    if (!chat.api || !activeThread.sessionId) throw new Error("Desktop unavailable.");
+    if (!chat.api) throw new Error("Desktop unavailable.");
     const id = await chat.api.uploadFile({
       uri: picked.uri,
       name: picked.name,
@@ -870,7 +861,7 @@ export function ConversationScreen({
     return { id, name: picked.name, file: true };
   };
   const uploadImage = async (image: PickedImage): Promise<{ id: string; name: string }> => {
-    if (!chat.api || !activeThread.sessionId) throw new Error("Desktop unavailable.");
+    if (!chat.api) throw new Error("Desktop unavailable.");
     const id = await chat.api.uploadImage({
       uri: image.uri,
       name: image.name,
@@ -880,21 +871,21 @@ export function ConversationScreen({
     rememberSentPhoto(id, image.uri);
     return { id, name: image.name };
   };
+  // A chat at rest takes pictures and files as a live one does: they are this
+  // phone's uploads until the send that carries them, which resumes the chat.
   const attach = async (source: AttachSource) => {
     if (
       !canAct ||
       uploading ||
       sending ||
-      !activeThread.sessionId ||
       !(source === "file" ? filesOffered : activeThread.capabilities?.images) ||
       uploads.length >= CONVERSATION_MAX_IMAGES
     )
       return;
     setUploading(true);
-    const sessionId = activeThread.sessionId;
     try {
       const problem = await uploadPicked(source, (uploaded) => {
-        if (mounted.current && uploadSession.current === sessionId)
+        if (mounted.current)
           setUploads((previous) =>
             previous.length < CONVERSATION_MAX_IMAGES && !previous.some((upload) => upload.id === uploaded.id)
               ? [...previous, uploaded]
@@ -1069,16 +1060,7 @@ export function ConversationScreen({
   const optionRows = composerOptions({
     startAs: { offered: PHONE_START_AS, selected: "conversation" },
     schedule: scheduleOffered ? { on: sendAt !== null, busy: uploading } : null,
-    attach:
-      activeThread.sessionId && (activeThread.capabilities?.images || filesOffered)
-        ? {
-            held: uploads.length,
-            max: CONVERSATION_MAX_IMAGES,
-            busy: uploading,
-            pictures: !!activeThread.capabilities?.images,
-            files: filesOffered,
-          }
-        : null,
+    attach: chatAttach(activeThread, filesOffered, { held: uploads.length, max: CONVERSATION_MAX_IMAGES, busy: uploading }),
   });
   const stoppable = chat.busy && !!activeThread.capabilities?.interrupt;
   // What the send does while a reply runs, and what its long press does.

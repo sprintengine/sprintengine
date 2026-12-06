@@ -15,6 +15,7 @@ const {
   CHAT_IMAGE_MAX_BYTES,
   PHONE_START_AS,
   bytesFromBase64,
+  chatAttach,
   composerHasOptions,
   composerOptions,
   composerOptionsLabel,
@@ -207,4 +208,21 @@ test("New's + ends with the Schedule switch, which takes words alone", () => {
     false,
     "a chat, or a read-only pairing, has no Schedule",
   );
+});
+
+test("a chat at rest, with no live session, still offers pictures and files on its +", () => {
+  // The desktop lists a chat whose agent is not running with no session id.
+  // Its send resumes it, so what the person attaches goes with that send.
+  const resting = { workspaceId: "w", agentId: "a", capabilities: { images: true } };
+  const tray = { held: 0, max: 4, busy: false };
+  assert.deepEqual(chatAttach(resting, true, tray), { ...tray, pictures: true, files: true });
+  const rows = composerOptions({ startAs: phone, attach: chatAttach(resting, false, tray) });
+  assert.deepEqual(
+    rows.map((row) => row.kind === "attach" && row.source),
+    ["library", "camera"],
+  );
+  // An agent that reads no pictures still takes files where the desktop does, and nothing where it does not.
+  assert.deepEqual(chatAttach({ capabilities: { images: false } }, true, tray), { ...tray, pictures: false, files: true });
+  assert.equal(chatAttach({ capabilities: { images: false } }, false, tray), null);
+  assert.equal(chatAttach({}, false, tray), null);
 });

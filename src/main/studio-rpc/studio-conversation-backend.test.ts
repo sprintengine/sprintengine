@@ -2,10 +2,15 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'vitest'
+import { test, vi } from 'vitest'
+
+import { testChatDatabase } from '../../../tests/studio-database'
+import { createConversationGatewayHost } from '../../server/core/conversation-host'
 
 import type { ConversationSessionSummary } from '../../shared/conversation-runtime'
 import { createTailnetFileUploads } from '../automation/tailnet/tailnet-file-uploads'
+import { ConversationRuntime } from '../conversation-runtime'
+import { createMockConversationProvider } from '../providers/mock-conversation-provider'
 import { createStudioConversationBackend } from './studio-conversation-backend'
 
 const key = { workspaceRoot: '/Users/dev/app', workspaceId: 'ws-1', agentId: 'agent-1' }
@@ -185,7 +190,7 @@ test('a "No project" create the launch refuses leaves no empty folder behind', a
   }
 })
 
-test('a keyed send’s uploads are staged with the host under the client, for the chat’s session', async () => {
+test('a keyed send’s uploads are staged with the host under the client, for the chat', async () => {
   const root = mkdtempSync(join(tmpdir(), 'studio-backend-uploads-'))
   try {
     const registered: Array<Record<string, unknown>> = []
@@ -212,10 +217,31 @@ test('a keyed send’s uploads are staged with the host under the client, for th
     ])
     assert.deepEqual(made, { ok: true, ids: ['id-1', 'id-2'] })
     assert.deepEqual(
-      registered.map(({ deviceId, sessionId, name, kind, bytes }) => ({ deviceId, sessionId, name, kind, bytes })),
+      registered.map(({ deviceId, workspaceId, agentId, name, kind, bytes }) => ({
+        deviceId,
+        workspaceId,
+        agentId,
+        name,
+        kind,
+        bytes,
+      })),
       [
-        { deviceId: 'client:phone', sessionId: 's-1', name: 'shot.png', kind: undefined, bytes: 3 },
-        { deviceId: 'client:phone', sessionId: 's-1', name: 'notes.txt', kind: 'file', bytes: 5 },
+        {
+          deviceId: 'client:phone',
+          workspaceId: 'ws-1',
+          agentId: 'agent-1',
+          name: 'shot.png',
+          kind: undefined,
+          bytes: 3,
+        },
+        {
+          deviceId: 'client:phone',
+          workspaceId: 'ws-1',
+          agentId: 'agent-1',
+          name: 'notes.txt',
+          kind: 'file',
+          bytes: 5,
+        },
       ],
     )
     // The file is kept under Studio's store, the picture where the host reads it into the turn.
@@ -270,3 +296,64 @@ test('a chat’s picture is read through the host’s record of it', async () =>
     rmSync(folder, { recursive: true, force: true })
   }
 })
+
+// A chat this Studio has no session for in memory: one it has not run since
+// the app started, or one whose session was stopped. The conversation host
+// lists it with no `sessionId`, but a send resumes it, so a picture sent with
+// that send must be taken rather than refused.
+for (const rest of ['restarted', 'stopped'] as const)
+  test(`a picture sent to a chat that has history but no live session (${rest}) is taken, and the send carries it`, async () => {
+    const workspaceRoot = mkdtempSync(join(tmpdir(), 'studio-backend-resting-'))
+    const chat = { workspaceRoot, workspaceId: 'workspace', agentId: 'agent' }
+    const adapter = createMockConversationProvider()
+    const runtimeOn = () =>
+      new ConversationRuntime({ database: testChatDatabase(), adapters: [adapter], getProviderById: () => undefined })
+    let runtime = runtimeOn()
+    try {
+      const started = await runtime.startSession({
+        ...chat,
+        providerId: adapter.id,
+        modelId: adapter.listModels()[0],
+        permissionPreset: 'bypass',
+      })
+      assert.ok(started.ok)
+      await runtime.sendTurn({ sessionId: started.session.sessionId, message: '/tools' })
+      if (rest === 'stopped') await runtime.stopSession({ sessionId: started.session.sessionId })
+      else {
+        // The transcript stays on disk; the sessions in memory go with the app.
+        await runtime.shutdown()
+        runtime = runtimeOn()
+      }
+      const host = createConversationGatewayHost(
+        runtime,
+        (id) => (id === chat.workspaceId ? workspaceRoot : null),
+        () => [{ workspaceRoot, workspaceId: chat.workspaceId }],
+      )
+      const listed = (await host.list()).find((thread) => thread.agentId === chat.agentId)
+      assert.equal(listed?.sessionId, undefined, 'the chat is listed at rest, with no session')
+      const stage = createStudioConversationBackend({
+        host,
+        launch: async () => ({ ok: false, code: 'unused', message: 'unused' }),
+        listSessions: () => ({ ok: true, sessions: [] }),
+        stopSession: async () => ({ ok: true, session: session({ status: 'stopped' }) }),
+        getWorkspaceAgents: () => [],
+      }).followed!.stageUploads!
+      const made = await stage(chat, 'client:phone', [
+        { purpose: 'picture', mediaType: 'image/png', name: 'shot.png', bytes: Buffer.from('png') },
+      ])
+      assert.ok(made.ok, made.ok ? '' : made.message)
+      const send = vi.spyOn(runtime, 'sendTurn')
+      const sent = await host.command(chat, 'client:phone', 'with-picture', {
+        kind: 'send',
+        message: 'look',
+        uploadIds: made.ids,
+      })
+      assert.equal(sent.ok, true, sent.ok ? '' : (sent.message ?? ''))
+      assert.equal(send.mock.calls.length, 1)
+      assert.notEqual(send.mock.calls[0]![0].sessionId, started.session.sessionId, 'sent on the resumed session')
+      assert.equal(send.mock.calls[0]![0].attachments?.[0]?.dataBase64, Buffer.from('png').toString('base64'))
+    } finally {
+      await runtime.shutdown()
+      rmSync(workspaceRoot, { recursive: true, force: true })
+    }
+  })

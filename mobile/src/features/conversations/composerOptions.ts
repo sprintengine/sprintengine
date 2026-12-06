@@ -48,10 +48,26 @@ export const ATTACH_LABELS: Record<AttachSource, string> = {
 };
 
 /**
+ * What a chat's "+" offers to attach: pictures where its agent reads them, and
+ * files where the desktop takes them. Whether the chat has a live session does
+ * not matter. A chat at rest takes them as a live one does, because they stay
+ * this phone's uploads until the send that carries them, and that send resumes
+ * the chat.
+ */
+export function chatAttach(
+  thread: { capabilities?: { images?: boolean } },
+  filesOffered: boolean,
+  tray: { held: number; max: number; busy: boolean },
+): { held: number; max: number; busy: boolean; pictures: boolean; files: boolean } | null {
+  const pictures = thread.capabilities?.images === true;
+  return pictures || filesOffered ? { ...tray, pictures, files: filesOffered } : null;
+}
+
+/**
  * The "+" sheet's rows, top to bottom.
  *
- * `attach` is null where the composer takes nothing (no session to upload
- * to); then the rows are not drawn, rather than drawn and refused. Within it,
+ * `attach` is null where the composer takes nothing (`chatAttach`); then the
+ * rows are not drawn, rather than drawn and refused. Within it,
  * `pictures: false` leaves the photo rows off (the chat's agent cannot read
  * one) and `files: true` adds the file row (the desktop declares
  * `conversation-message-files`). A full tray keeps the rows and says why they

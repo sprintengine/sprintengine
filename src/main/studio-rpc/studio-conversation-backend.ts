@@ -81,8 +81,9 @@ function fileKeeper(fileUploads: TailnetFileUploads | undefined): StudioFollowed
  * makes a device's: a picture written where the host reads it into the turn
  * and removed once spent, a file kept where Studio keeps a device's files and
  * attached by its path. Each is registered with the host under the client's
- * id, for the chat's session now, so only that client's send to that chat
- * spends it.
+ * id, for the chat, so only that client's send to that chat spends it. A chat
+ * at rest takes them as a live one does: it is listed with no session, but the
+ * send they go with resumes it, or starts its first session.
  */
 function uploadStager(
   host: ConversationGatewayHost,
@@ -106,9 +107,7 @@ function uploadStager(
     )
     if (!thread)
       return { ok: false, code: 'not_found', message: 'No eligible conversation on this machine has that id.' }
-    if (!thread.sessionId)
-      return refused('This chat has no session yet to carry pictures or files. Send it a message first.')
-    const sessionId = thread.sessionId
+    const chat = { workspaceId: thread.workspaceId, agentId: thread.agentId }
     const made: Array<{ id: string; dispose: () => void }> = []
     const undo = () => {
       for (const entry of made) entry.dispose()
@@ -121,7 +120,7 @@ function uploadStager(
         undo()
         return placed
       }
-      made.push({ id: register({ deviceId: clientId, sessionId, ...placed }), dispose: placed.dispose })
+      made.push({ id: register({ deviceId: clientId, ...chat, ...placed }), dispose: placed.dispose })
     }
     return { ok: true, ids: made.map((entry) => entry.id) }
 
